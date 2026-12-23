@@ -1,0 +1,10 @@
+{
+  "appId": "com.royals.veggiesmash",
+  "appName": "Veggie Smash Draw Puzzle",
+  "webDir": "dist",
+  "plugins": {
+    "AdMob": {
+      "appId": "ca-app-pub-1811294933992844~1978689123"
+    }
+  }
+}

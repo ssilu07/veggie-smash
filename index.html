@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#FFF8EB" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Veggie Smash Draw Puzzle" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta property="og:title" content="Veggie Smash Draw Puzzle" />
+    <meta property="og:image" content="./icon-512.png" />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:image" content="./icon-512.png" />
+    <link rel="icon" href="./favicon.ico" sizes="any" />
+    <link rel="icon" type="image/png" sizes="16x16" href="./favicon-16.png" />
+    <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png" />
+    <link rel="icon" type="image/png" sizes="64x64" href="./favicon-64.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+    <link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <title>Veggie Smash Draw Puzzle</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Nunito:wght@700;800;900&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <div id="ambient-bg" class="ambient-bg"></div>
+
+    <div id="app-shell" class="app-shell">
+      <div id="game-frame" class="game-frame">
+        <canvas id="game-canvas" width="450" height="800"></canvas>
+
+        <!-- ============ TITLE SCREEN OVERLAY ============ -->
+        <section id="title-screen" class="overlay-screen title-screen active">
+          <div class="title-top-bar">
+            <div class="coin-pill" id="title-coin-pill">
+              <span class="coin-icon">🪙</span>
+              <span id="title-coins">120</span>
+            </div>
+            <div class="title-top-actions">
+              <button class="icon-btn" id="btn-title-daily" title="Daily Streak" aria-label="Daily Streak">
+                <span>🎁</span>
+                <span class="notif-dot hidden" id="daily-dot"></span>
+              </button>
+              <button class="icon-btn" id="btn-title-settings" title="Settings" aria-label="Settings">
+                <span>⚙️</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="title-hero">
+            <div class="rank-card" id="title-rank-card">
+              <div class="rank-card-top">
+                <span class="rank-badge" id="title-rank-badge">LVL 1 • RECRUIT</span>
+                <span class="rank-xp-text" id="title-xp-text">0 / 200 XP</span>
+              </div>
+              <div class="rank-bar-track">
+                <div class="rank-bar-fill" id="title-rank-fill" style="width: 0%"></div>
+              </div>
+            </div>
+
+            <div class="title-badge">DRAW • DROP • SMASH!</div>
+            <h1 class="game-logo">
+              <span class="logo-line logo-slice">VEGGIE SMASH</span>
+              <span class="logo-line logo-veggie">DRAW PUZZLE</span>
+            </h1>
+
+            <div class="bounty-panel" id="bounty-panel">
+              <div class="bounty-header">
+                <span>DAILY BOUNTIES</span>
+                <span class="bounty-tag">LIVE</span>
+              </div>
+              <div class="bounty-list" id="bounty-list"></div>
+            </div>
+          </div>
+
+          <div class="title-actions">
+            <button class="btn-3d btn-play" id="btn-play">
+              <span class="btn-icon">▶</span>
+              <span>PLAY LEVEL <span id="play-level-num">1</span></span>
+            </button>
+            <div class="title-secondary-row">
+              <button class="btn-3d btn-levels" id="btn-open-levels">
+                <span>🗺️</span>
+                <span>LEVELS</span>
+              </button>
+              <button class="btn-3d btn-shop" id="btn-open-shop">
+                <span>🎨</span>
+                <span>SKINS</span>
+              </button>
+            </div>
+            <div class="star-summary-pill">
+              <span>⭐</span>
+              <span id="title-stars">0</span>
+              <span class="muted-slash">/ 3000</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============ IN-GAME HUD ============ -->
+        <header id="hud" class="hud hidden">
+          <div class="hud-row">
+            <div class="hud-left">
+              <button class="icon-btn btn-sm" id="btn-home" title="Home" aria-label="Home">🏠</button>
+              <button class="icon-btn btn-sm" id="btn-restart" title="Restart (R)" aria-label="Restart">🔄</button>
+              <button class="icon-btn btn-sm hidden" id="btn-undo" title="Undo Stroke (Z)" aria-label="Undo last stroke">↩️</button>
+            </div>
+
+            <div class="level-chip" id="hud-level-chip">
+              <span class="level-world-emoji" id="hud-world-emoji">🍳</span>
+              <span class="level-chip-text">LV <span id="hud-level-num">1</span></span>
+            </div>
+
+            <div class="hud-right">
+              <button class="icon-btn btn-sm" id="btn-hint" title="Hint (Watch Ad)" aria-label="Watch Ad for Hint">
+                <span>💡</span>
+                <span class="btn-corner-ad" id="hint-ad-badge">AD</span>
+              </button>
+              <button class="icon-btn btn-sm" id="btn-mute" title="Sound" aria-label="Toggle Sound">🔊</button>
+            </div>
+          </div>
+
+          <div class="ink-meter-wrap">
+            <div class="ink-label-row">
+              <span class="ink-title" id="hud-level-title">First Splat</span>
+              <span class="coin-mini">🪙 <span id="hud-coins">120</span></span>
+            </div>
+            <div class="ink-track">
+              <div class="ink-fill" id="ink-fill"></div>
+              <div class="ink-marker marker-star2" id="marker-star2" title="2 Stars">
+                <span class="marker-star">★</span>
+              </div>
+              <div class="ink-marker marker-star3" id="marker-star3" title="3 Stars">
+                <span class="marker-star">★</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="hud-sub-bar">
+            <div class="hud-sub-left">
+              <div class="target-pill" id="hud-targets-pill">
+                <span>◎</span>
+                <span id="hud-targets-left">1</span>
+              </div>
+              <div class="timer-pill" id="hud-timer-pill">
+                <span id="hud-timer-text">0.0s</span>
+              </div>
+              <div class="protect-pill hidden" id="hud-protect-pill">
+                <span>🥚</span>
+                <span>PROTECT</span>
+              </div>
+            </div>
+            <div class="combo-pill hidden" id="hud-combo-pill">×2</div>
+            <div class="fever-pill hidden" id="hud-fever-pill">
+              <span class="fever-label" id="hud-fever-label">FEVER ×2</span>
+              <span class="fever-track"><span class="fever-fill" id="hud-fever-fill"></span></span>
+            </div>
+            <div class="settle-pill hidden" id="settle-pill">
+              <span>⏱</span>
+              <span id="settle-time">2.2</span>s
+            </div>
+            <button class="extra-ink-btn hidden" id="btn-extra-ink">
+              <span>+35% INK</span>
+              <span class="ad-badge">AD</span>
+            </button>
+          </div>
+        </header>
+
+        <!-- ============ TACTICAL TOOL DOCK ============ -->
+        <nav id="tool-dock" class="tool-dock hidden" aria-label="Draw Material">
+          <button class="tool-btn active" data-material="steel" id="tool-steel">
+            <span class="tool-name">STEEL</span>
+            <span class="tool-meta">1.0× • STD</span>
+          </button>
+          <button class="tool-btn" data-material="anvil" id="tool-anvil">
+            <span class="tool-name">ANVIL</span>
+            <span class="tool-meta">1.6× • CRUSH</span>
+          </button>
+          <button class="tool-btn" data-material="bounce" id="tool-bounce">
+            <span class="tool-name">BOUNCE</span>
+            <span class="tool-meta">0.8× • ELASTIC</span>
+          </button>
+        </nav>
+
+        <!-- ============ TOAST NOTIFICATION ============ -->
+        <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+        <!-- ============ WIN MODAL ============ -->
+        <div id="modal-win" class="modal-backdrop hidden">
+          <div class="modal-card modal-win">
+            <div class="win-ribbon ribbon-win" id="win-ribbon">TARGET CLEARED</div>
+            <div class="win-tags" id="win-tags"></div>
+            <div class="win-streak-pill hidden" id="win-streak-pill">🔥 <span id="win-streak-count">2</span> STREAK</div>
+            <div class="win-stars" id="win-stars">
+              <span class="win-star" data-idx="0">★</span>
+              <span class="win-star" data-idx="1">★</span>
+              <span class="win-star" data-idx="2">★</span>
+            </div>
+            <div class="win-stats">
+              <div class="win-stat-row">
+                <span>Clear Time</span>
+                <span class="stat-val" id="win-clear-time">0.0s</span>
+              </div>
+              <div class="win-stat-row">
+                <span>XP Earned</span>
+                <span class="stat-val stat-xp">+<span id="win-xp-earned">0</span> XP</span>
+              </div>
+              <div class="win-stat-row">
+                <span>Clear Bonus</span>
+                <span class="stat-val">+<span id="win-clear-coins">45</span> ◆</span>
+              </div>
+              <div class="win-stat-row" id="win-star-row">
+                <span>New Stars</span>
+                <span class="stat-val">+<span id="win-star-coins">0</span> ◆</span>
+              </div>
+              <div class="win-stat-row" id="win-bonus-row">
+                <span>Bonus Coins</span>
+                <span class="stat-val">+<span id="win-bonus-coins">0</span> ◆</span>
+              </div>
+              <div class="win-total-row">
+                <span>TOTAL EARNED</span>
+                <span class="stat-total">+<span id="win-total-coins">45</span> ◆</span>
+              </div>
+            </div>
+            <div class="modal-actions">
+              <button class="btn-3d btn-play" id="btn-win-next">
+                <span>NEXT LEVEL</span>
+                <span>▶</span>
+              </button>
+              <div class="modal-action-row">
+                <button class="btn-3d btn-neutral" id="btn-win-replay">🔄 REPLAY</button>
+                <button class="btn-3d btn-levels" id="btn-win-levels">🗺️ MAP</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ============ FAIL MODAL ============ -->
+        <div id="modal-fail" class="modal-backdrop hidden">
+          <div class="modal-card modal-fail">
+            <div class="modal-ribbon ribbon-fail" id="fail-ribbon">OOPS!</div>
+            <div class="fail-emoji" id="fail-emoji">😭</div>
+            <p class="fail-message" id="fail-message">The veggies escaped! Try a heavier drop.</p>
+            <div class="modal-actions">
+              <button class="btn-3d btn-play" id="btn-fail-retry">
+                <span>🔄</span>
+                <span>TRY AGAIN</span>
+              </button>
+              <div class="modal-action-row">
+                <button class="btn-3d btn-shop" id="btn-fail-skip">
+                  <span>⏭️ SKIP</span>
+                  <span class="ad-badge-inline">AD</span>
+                </button>
+                <button class="btn-3d btn-neutral" id="btn-fail-levels">🗺️ MAP</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ============ LEVEL SELECT MODAL ============ -->
+        <div id="modal-levels" class="modal-backdrop hidden">
+          <div class="modal-card modal-tall">
+            <div class="modal-header">
+              <h2>🗺️ Level Map</h2>
+              <button class="close-btn" data-close="modal-levels" aria-label="Close">✕</button>
+            </div>
+            <div class="world-tabs" id="world-tabs"></div>
+            <div class="level-toolbar">
+              <button class="quick-jump-btn" id="btn-jump-current">📍 Current</button>
+              <div class="world-meter-wrap">
+                <div class="world-meter-track">
+                  <div class="world-meter-fill" id="world-meter-fill"></div>
+                </div>
+                <span class="world-meter-pct" id="world-meter-pct">0%</span>
+              </div>
+            </div>
+            <div class="level-progress-bar">
+              <span id="world-progress-text">0 / 30 ⭐</span>
+              <span class="coin-inline">🪙 <span id="levels-coins">120</span></span>
+            </div>
+            <div class="level-grid" id="level-grid"></div>
+          </div>
+        </div>
+
+        <!-- ============ BRUSH SKIN SHOP MODAL ============ -->
+        <div id="modal-shop" class="modal-backdrop hidden">
+          <div class="modal-card modal-tall">
+            <div class="modal-header">
+              <h2>🎨 Brush Skins</h2>
+              <button class="close-btn" data-close="modal-shop" aria-label="Close">✕</button>
+            </div>
+            <div class="shop-balance">
+              <span>Your Balance</span>
+              <span class="coin-pill compact">🪙 <span id="shop-coins">120</span></span>
+            </div>
+            <div class="skin-grid" id="skin-grid"></div>
+          </div>
+        </div>
+
+        <!-- ============ DAILY REWARD MODAL ============ -->
+        <div id="modal-daily" class="modal-backdrop hidden">
+          <div class="modal-card">
+            <div class="modal-header">
+              <h2>🎁 Daily Streak</h2>
+              <button class="close-btn" data-close="modal-daily" aria-label="Close">✕</button>
+            </div>
+            <p class="modal-subtitle">Claim free coins every day to unlock legendary brush skins!</p>
+            <div class="daily-grid" id="daily-grid"></div>
+            <button class="btn-3d btn-play full-width" id="btn-claim-daily">
+              <span>CLAIM REWARD</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- ============ SETTINGS MODAL ============ -->
+        <div id="modal-settings" class="modal-backdrop hidden">
+          <div class="modal-card">
+            <div class="modal-header">
+              <h2>⚙️ Settings</h2>
+              <button class="close-btn" data-close="modal-settings" aria-label="Close">✕</button>
+            </div>
+            <div class="settings-list">
+              <div class="setting-row">
+                <span>🔊 Sound Effects</span>
+                <button class="toggle-btn active" id="toggle-sound">ON</button>
+              </div>
+              <div class="setting-row">
+                <span>📳 Haptic Vibration</span>
+                <button class="toggle-btn active" id="toggle-haptics">ON</button>
+              </div>
+            </div>
+            <div class="modal-footer-note">
+              Veggie Smash Draw Puzzle • v1.0<br />
+              Built with Matter.js + Web Audio ASMR
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

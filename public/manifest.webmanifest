@@ -1,0 +1,25 @@
+{
+  "name": "Veggie Smash Draw Puzzle",
+  "short_name": "Veggie Smash",
+  "description": "A juicy 2D physics draw-to-smash puzzle game.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#FFF8EB",
+  "theme_color": "#FFF8EB",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
