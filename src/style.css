@@ -64,10 +64,9 @@ body {
 
 .game-frame {
   position: relative;
-  width: 100%;
-  height: 100%;
-  max-width: 450px;
-  max-height: 800px;
+  /* Always exactly 9:16, whichever side runs out first: never stretch the stage */
+  width: min(100vw, 450px, calc(100vh * 9 / 16));
+  width: min(100vw, 450px, calc(100dvh * 9 / 16));
   aspect-ratio: 9 / 16;
   overflow: hidden;
   background: var(--cream);
@@ -76,8 +75,7 @@ body {
 
 @media (min-width: 520px) and (min-height: 640px) {
   .game-frame {
-    height: min(94vh, 800px);
-    width: auto;
+    width: min(94vw, 450px, calc(94vh * 9 / 16));
     border-radius: 30px;
     border: 5px solid var(--ink);
   }
@@ -102,11 +100,6 @@ body {
   }
 
   .game-frame {
-    max-width: 100vw;
-    max-height: 100dvh;
-    width: 100%;
-    height: auto;
-    aspect-ratio: 9 / 16;
     border-radius: 0;
     border: none;
     box-shadow: none;
@@ -1608,4 +1601,270 @@ body {
   border-color: var(--ink);
   color: #FFFFFF;
   box-shadow: 0 3px 0 #047857;
+}
+
+/* ==================== PLAY SCREEN ==================== */
+.hud,
+.tool-dock,
+.toast {
+  zoom: var(--ui-scale, 1);
+}
+
+.ico {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.ico .fill {
+  fill: currentColor;
+  stroke-width: 1.6;
+}
+
+.hud {
+  padding: 10px 12px 0;
+  gap: 8px;
+}
+
+.hud .icon-btn.btn-sm {
+  width: 38px;
+  height: 38px;
+  border-width: 2.5px;
+  border-radius: 13px;
+  color: #4A3F55;
+  background: #FFFFFF;
+  box-shadow: 0 3px 0 rgba(30, 36, 48, 0.28);
+}
+
+.hud .icon-btn.btn-sm:active {
+  box-shadow: 0 0 0 rgba(30, 36, 48, 0.28);
+}
+
+.hud #btn-hint {
+  background: #FFD94F;
+  color: #6B4300;
+}
+
+.ico-bulb .fill {
+  fill: #FFF6CF;
+  stroke-width: 2.4;
+}
+
+.ico .slash {
+  display: none;
+}
+
+.is-muted .ico .waves {
+  display: none;
+}
+
+.is-muted .ico .slash {
+  display: inline;
+}
+
+.is-muted {
+  opacity: 0.75;
+}
+
+.level-chip {
+  min-width: 0;
+  max-width: 170px;
+  padding: 3px 14px 4px 10px;
+  gap: 8px;
+  border-width: 2.5px;
+  border-radius: 15px;
+}
+
+.level-world-emoji {
+  font-size: 20px;
+}
+
+.level-chip-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.12;
+}
+
+.level-chip-num {
+  font-size: 15px;
+}
+
+.level-chip-title {
+  max-width: 112px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-family: var(--font-body);
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #6F6478;
+}
+
+.ink-meter-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 2px;
+}
+
+.ico-pencil {
+  color: #3E8CFF;
+  stroke: var(--ink);
+  filter: drop-shadow(0 1px 0 rgba(255, 255, 255, 0.8));
+}
+
+.ink-track {
+  flex: 1;
+  height: 18px;
+  border-width: 2.5px;
+  background: rgba(30, 36, 48, 0.16);
+}
+
+.ink-fill {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.55) 0 34%, transparent 36%), var(--ink-color, #3E8CFF);
+}
+
+.hud[data-material='anvil'] {
+  --ink-color: #F59E0B;
+}
+
+.hud[data-material='bounce'] {
+  --ink-color: #12B886;
+}
+
+.hud[data-material='anvil'] .ico-pencil {
+  color: #F59E0B;
+}
+
+.hud[data-material='bounce'] .ico-pencil {
+  color: #12B886;
+}
+
+.ink-fill.low {
+  --ink-color: #FF4D5E;
+}
+
+.ink-marker {
+  top: -6px;
+  width: 24px;
+  height: 24px;
+  font-size: 13px;
+}
+
+.target-pill,
+.timer-pill,
+.protect-pill,
+.coin-mini {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 27px;
+  padding: 0 10px;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: #FFFFFF;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 2px 0 rgba(30, 36, 48, 0.2);
+}
+
+.timer-pill .ico {
+  width: 15px;
+  height: 15px;
+  color: #6F6478;
+}
+
+.protect-pill {
+  background: #FFE588;
+  color: #6B4300;
+}
+
+.coin-mini {
+  margin-left: auto;
+}
+
+.toast {
+  top: 124px;
+}
+
+.tool-dock {
+  gap: 6px;
+  padding: 6px;
+  border-width: 2.5px;
+  border-radius: 20px;
+  background: #FFFBF3;
+}
+
+.tool-btn {
+  flex-direction: row;
+  gap: 7px;
+  min-width: 104px;
+  min-height: 46px;
+  padding: 5px 9px;
+  border-width: 2px;
+  border-radius: 14px;
+  background: transparent;
+  color: #5A5062;
+}
+
+.tool-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1.15;
+}
+
+.tool-meta {
+  margin: 0;
+  font-size: 11px;
+  opacity: 1;
+}
+
+.tool-ico {
+  width: 25px;
+  height: 25px;
+  stroke-width: 3;
+}
+
+.tool-btn[data-material='steel'] .tool-ico {
+  color: #2F7BF0;
+}
+
+.tool-btn[data-material='anvil'] .tool-ico {
+  color: #C77700;
+}
+
+.tool-btn[data-material='bounce'] .tool-ico {
+  color: #0B9A70;
+}
+
+.tool-btn.active .tool-ico {
+  color: inherit;
+}
+
+/* Dark text keeps the selected label readable on every colour */
+.tool-btn.active[data-material] {
+  color: #1E2430;
+}
+
+/* Wrap when combo, fever or extra ink join the row, instead of running off screen */
+.hud-sub-bar {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: 6px;
+}
+
+/* The strip below the stage holds the banner ad; blend it into the current world */
+@media (max-width: 519px) {
+  .app-shell:has(.hud:not(.hidden)) {
+    background: linear-gradient(rgba(70, 40, 60, 0.12), rgba(70, 40, 60, 0.12)), var(--world-floor, var(--cream));
+  }
 }

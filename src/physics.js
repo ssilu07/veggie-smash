@@ -6,6 +6,10 @@ export const STROKE_WIDTH = 8;
 export const STROKE_RADIUS = STROKE_WIDTH / 2;
 export const STROKE_DENSITY = 0.0078;
 
+// Physics always advances in steps of exactly this size. Matter velocities are
+// per-step displacements, so impact thresholds only hold at one step length.
+export const FIXED_STEP = 1 / 60;
+
 export const STROKE_MATERIALS = {
   steel: {
     id: 'steel',
@@ -200,6 +204,8 @@ export function createPhysicsWorld(callbacks = {}) {
   };
 
   let simTime = 0;
+  let accumulator = 0;
+  let prevPoses = new Map(); // body -> pose before the latest fixed step
   let defaultMaterial = 'wood';
 
   function resolveSurfaceMaterial(metaA, metaB) {
@@ -542,6 +548,8 @@ export function createPhysicsWorld(callbacks = {}) {
   function loadLevel(levelDef, alreadyCollectedIndices = [], worldMaterial = 'wood') {
     clearDynamicWorld();
     simTime = 0;
+    accumulator = 0;
+    prevPoses.clear();
     defaultMaterial = worldMaterial || 'wood';
 
     // No-draw hazard zones (block player ink)
@@ -606,6 +614,7 @@ export function createPhysicsWorld(callbacks = {}) {
         rangeY: mp.rangeY ?? 0,
         speed: mp.speed ?? 1.5,
         phase: mp.phase ?? 0,
+        isLip: !!mp.isLip,
         style: mp.style || defaultMaterial || 'wood',
         body,
         decals: [],
@@ -1113,7 +1122,70 @@ export function createPhysicsWorld(callbacks = {}) {
     return { x: bx, y: by };
   }
 
+  function rememberPoses() {
+    prevPoses.clear();
+    for (const body of Composite.allBodies(world)) {
+      if (body.isStatic) continue;
+      prevPoses.set(body, { x: body.position.x, y: body.position.y, angle: body.angle });
+    }
+    for (const mp of entities.movingPlatforms) {
+      mp.prevX = mp.x;
+      mp.prevY = mp.y;
+    }
+  }
+
+  /**
+   * Advance by a variable frame time using whole fixed steps.
+   * Leftover time carries over to the next frame.
+   */
   function step(dtSec) {
+    accumulator += dtSec;
+    while (accumulator >= FIXED_STEP - 1e-9) {
+      accumulator = Math.max(0, accumulator - FIXED_STEP);
+      rememberPoses();
+      fixedStep(FIXED_STEP);
+    }
+  }
+
+  /**
+   * Run a draw callback with poses blended between the last two fixed steps, so
+   * motion stays smooth on high-refresh screens and in slow motion.
+   * True poses are restored afterwards; the simulation is never affected.
+   */
+  function withInterpolatedPoses(draw) {
+    const alpha = Math.min(1, accumulator / FIXED_STEP);
+    const mix = (from, to) => from + (to - from) * alpha;
+    const saved = [];
+    for (const [body, prev] of prevPoses) {
+      const { x, y } = body.position;
+      const angle = body.angle;
+      saved.push(() => {
+        body.position.x = x;
+        body.position.y = y;
+        body.angle = angle;
+      });
+      body.position.x = mix(prev.x, x);
+      body.position.y = mix(prev.y, y);
+      body.angle = mix(prev.angle, angle);
+    }
+    for (const mp of entities.movingPlatforms) {
+      if (mp.prevX === undefined) continue;
+      const { x, y } = mp;
+      saved.push(() => {
+        mp.x = x;
+        mp.y = y;
+      });
+      mp.x = mix(mp.prevX, x);
+      mp.y = mix(mp.prevY, y);
+    }
+    try {
+      draw();
+    } finally {
+      for (const restore of saved) restore();
+    }
+  }
+
+  function fixedStep(dtSec) {
     simTime += dtSec;
 
     // Update moving platforms smoothly and carry resting dynamic bodies
@@ -1151,7 +1223,7 @@ export function createPhysicsWorld(callbacks = {}) {
       }
     }
 
-    Engine.update(engine, Math.min(16.666, dtSec * 1000));
+    Engine.update(engine, dtSec * 1000);
 
     // Fall whistle for heavy fast-falling strokes (once per stroke) & flash decay
     for (const s of entities.strokes) {
@@ -1424,6 +1496,7 @@ export function createPhysicsWorld(callbacks = {}) {
     removeVeggie,
     triggerBombExplosion,
     step,
+    withInterpolatedPoses,
     getBlockReason,
     getNoDrawZoneAt,
     isPointBlocked,

@@ -343,7 +343,7 @@ export const LEVELS = [
     id: 3,
     world: 0,
     title: 'Build the Bridge',
-    affordance: 'ramp',
+    affordance: 'anvil',
     inkBudget: 340,
     star3: 150,
     star2: 75,
@@ -367,16 +367,18 @@ export const LEVELS = [
     coins: [
       { x: 215, y: 485 },
     ],
+    hintMaterial: 'anvil',
     hint: [
-      { x: 174, y: 466 },
-      { x: 266, y: 538 },
+      { x: 282, y: 183 },
+      { x: 367, y: 165 },
+      { x: 428, y: 116 },
     ],
   },
   {
     id: 4,
     world: 0,
     title: 'Bowl into the Pot',
-    affordance: 'funnel',
+    affordance: 'drop',
     inkBudget: 350,
     star3: 155,
     star2: 80,
@@ -398,9 +400,8 @@ export const LEVELS = [
       { x: 335, y: 555 },
     ],
     hint: [
-      { x: 135, y: 425 },
-      { x: 205, y: 540 },
-      { x: 305, y: 565 },
+      { x: 75, y: 186 },
+      { x: 219, y: 269 },
     ],
   },
   {
@@ -408,7 +409,6 @@ export const LEVELS = [
     world: 0,
     title: 'Bounce Shot',
     affordance: 'bounce',
-    hintMaterial: 'bounce',
     inkBudget: 340,
     star3: 160,
     star2: 85,
@@ -428,16 +428,18 @@ export const LEVELS = [
     coins: [
       { x: 225, y: 330 },
     ],
+    hintMaterial: 'bounce',
     hint: [
-      { x: 65, y: 530 },
-      { x: 165, y: 585 },
+      { x: 160, y: 146 },
+      { x: 276, y: 143 },
+      { x: 370, y: 141 },
     ],
   },
   {
     id: 6,
     world: 0,
     title: 'Protect & Crush',
-    affordance: 'shield',
+    affordance: 'drop',
     inkBudget: 360,
     star3: 165,
     star2: 85,
@@ -457,16 +459,17 @@ export const LEVELS = [
       { x: 225, y: 425 },
     ],
     hint: [
-      { x: 170, y: 575 },
-      { x: 225, y: 535 },
-      { x: 280, y: 575 },
+      { x: 135, y: 257 },
+      { x: 113, y: 215 },
+      { x: 341, y: 215 },
+      { x: 323, y: 318 },
     ],
   },
   {
     id: 7,
     world: 0,
     title: 'No-Draw Flanking',
-    affordance: 'flank',
+    affordance: 'drop',
     inkBudget: 340,
     star3: 155,
     star2: 80,
@@ -488,10 +491,10 @@ export const LEVELS = [
       { x: 75, y: 410 },
       { x: 375, y: 410 },
     ],
-    hint: Array.from({ length: 17 }, (_, i) => {
-      const a = (i / 16) * Math.PI * 2 - Math.PI / 2;
-      return { x: Math.round(58 + Math.cos(a) * 28), y: Math.round(412 + Math.sin(a) * 28) };
-    }),
+    hint: [
+      { x: 128, y: 153 },
+      { x: 365, y: 151 },
+    ],
   },
   {
     id: 8,
@@ -554,17 +557,34 @@ export const LEVELS = [
     coins: [
       { x: 85, y: 410 },
     ],
-    hint: Array.from({ length: 17 }, (_, i) => {
-      const a = (i / 16) * Math.PI * 2 - Math.PI / 2;
-      return { x: Math.round(56 + Math.cos(a) * 30), y: Math.round(402 + Math.sin(a) * 30) };
-    }),
+    hintMaterial: 'bounce',
+    hintType: 'circle',
+    hint: [
+      { x: 327.8, y: 117.3 },
+      { x: 339.4, y: 119.6 },
+      { x: 349.3, y: 126.2 },
+      { x: 355.8, y: 136.1 },
+      { x: 358.2, y: 147.7 },
+      { x: 355.8, y: 159.3 },
+      { x: 349.3, y: 169.1 },
+      { x: 339.4, y: 175.7 },
+      { x: 327.8, y: 178 },
+      { x: 316.2, y: 175.7 },
+      { x: 306.3, y: 169.1 },
+      { x: 299.7, y: 159.3 },
+      { x: 297.4, y: 147.7 },
+      { x: 299.7, y: 136.1 },
+      { x: 306.3, y: 126.2 },
+      { x: 316.2, y: 119.6 },
+      { x: 327.8, y: 117.3 },
+    ],
   },
   {
     id: 10,
     world: 0,
     title: 'Boss Vault',
     isBoss: true,
-    affordance: 'anvil',
+    affordance: 'drop',
     inkBudget: 400,
     star3: 170,
     star2: 85,
@@ -575,7 +595,7 @@ export const LEVELS = [
       { x: 225, y: 648, w: 390, h: 24, style: 'grill' },
       { x: 38, y: 624, w: 14, h: 24, style: 'grill' },
       { x: 412, y: 624, w: 14, h: 24, style: 'grill' },
-      { x: 265, y: 395, w: 255, h: 24, style: 'grill' },
+      { x: 255, y: 440, w: 190, h: 24, style: 'grill' },
       // Protective side lip for bomb perch
       { x: 358, y: 580, w: 86, h: 18, style: 'grill' },
     ],
@@ -597,10 +617,12 @@ export const LEVELS = [
       { x: 105, y: 485 },
       { x: 358, y: 455 },
     ],
-    hint: Array.from({ length: 17 }, (_, i) => {
-      const a = (i / 16) * Math.PI * 2 - Math.PI / 2;
-      return { x: Math.round(96 + Math.cos(a) * 30), y: Math.round(396 + Math.sin(a) * 30) };
-    }),
+    hint: [
+      { x: 108, y: 500 },
+      { x: 108, y: 335 },
+      { x: 368, y: 335 },
+      { x: 368, y: 455 },
+    ],
   },
 
   // ==================== WORLD 2: BBQ GRILL (11–20) ====================
@@ -617,7 +639,7 @@ export const LEVELS = [
       { x: 390, y: 360, w: 90, h: 280 },
     ],
     movingPlatforms: [
-      { x: 225, y: 585, w: 154, h: 24, rangeX: 90, speed: 1.5 },
+      { x: 225, y: 585, w: 154, h: 24, rangeX: 90, speed: 1.5, lip: true },
     ],
     veggies: [
       { type: 'chili', x: 225, y: 552 },
@@ -626,15 +648,15 @@ export const LEVELS = [
       { x: 225, y: 355 },
     ],
     hint: [
-      { x: 185, y: 265 },
-      { x: 265, y: 265 },
+      { x: 129, y: 272 },
+      { x: 377, y: 116 },
     ],
   },
   {
     id: 12,
     world: 1,
     title: 'Dual Soup Pots',
-    affordance: 'funnel',
+    affordance: 'drop',
     inkBudget: 360,
     star3: 160,
     star2: 80,
@@ -654,16 +676,17 @@ export const LEVELS = [
       { x: 355, y: 515 },
     ],
     hint: [
-      { x: 155, y: 465 },
-      { x: 112, y: 560 },
+      { x: 192, y: 306 },
+      { x: 190, y: 135 },
+      { x: 272, y: 135 },
+      { x: 265, y: 192 },
     ],
   },
   {
     id: 13,
     world: 1,
     title: 'Bomb Ricochet',
-    affordance: 'bounce',
-    hintMaterial: 'bounce',
+    affordance: 'anvil',
     inkBudget: 340,
     star3: 160,
     star2: 80,
@@ -691,16 +714,17 @@ export const LEVELS = [
     coins: [
       { x: 225, y: 265 },
     ],
+    hintMaterial: 'anvil',
     hint: [
-      { x: 60, y: 525 },
-      { x: 165, y: 550 },
+      { x: 262, y: 173 },
+      { x: 397, y: 116 },
     ],
   },
   {
     id: 14,
     world: 1,
     title: 'L-Hook Tip',
-    affordance: 'ramp',
+    affordance: 'drop',
     inkBudget: 350,
     star3: 155,
     star2: 80,
@@ -728,9 +752,8 @@ export const LEVELS = [
       { x: 195, y: 475 },
     ],
     hint: [
-      { x: 195, y: 365 },
-      { x: 222, y: 410 },
-      { x: 205, y: 455 },
+      { x: 22, y: 297 },
+      { x: 232, y: 116 },
     ],
   },
   {
@@ -768,8 +791,7 @@ export const LEVELS = [
     id: 16,
     world: 1,
     title: 'Precision Narrow Chute',
-    affordance: 'circle',
-    hintType: 'circle',
+    affordance: 'bounce',
     inkBudget: 320,
     star3: 165,
     star2: 85,
@@ -792,10 +814,13 @@ export const LEVELS = [
     coins: [
       { x: 225, y: 285 },
     ],
-    hint: Array.from({ length: 17 }, (_, i) => {
-      const a = (i / 16) * Math.PI * 2 - Math.PI / 2;
-      return { x: Math.round(225 + Math.cos(a) * 26), y: Math.round(236 + Math.sin(a) * 26) };
-    }),
+    hintMaterial: 'bounce',
+    hint: [
+      { x: 202, y: 322 },
+      { x: 218, y: 190 },
+      { x: 251, y: 198 },
+      { x: 239, y: 243 },
+    ],
   },
   {
     id: 17,
@@ -824,16 +849,17 @@ export const LEVELS = [
       { x: 332, y: 415 },
     ],
     hint: [
-      { x: 96, y: 265 },
-      { x: 154, y: 265 },
+      { x: 131, y: 238 },
+      { x: 145, y: 213 },
+      { x: 193, y: 213 },
+      { x: 167, y: 362 },
     ],
   },
   {
     id: 18,
     world: 1,
     title: 'Twin Seesaw Relay',
-    affordance: 'anvil',
-    hintMaterial: 'anvil',
+    affordance: 'drop',
     inkBudget: 340,
     star3: 155,
     star2: 80,
@@ -856,17 +882,18 @@ export const LEVELS = [
     coins: [
       { x: 225, y: 345 },
     ],
-    hint: Array.from({ length: 17 }, (_, i) => {
-      const a = (i / 16) * Math.PI * 2 - Math.PI / 2;
-      return { x: Math.round(80 + Math.cos(a) * 30), y: Math.round(290 + Math.sin(a) * 30) };
-    }),
+    hint: [
+      { x: 193, y: 178 },
+      { x: 185, y: 153 },
+      { x: 346, y: 153 },
+      { x: 353, y: 178 },
+    ],
   },
   {
     id: 19,
     world: 1,
     title: 'Jelly Pinball',
-    affordance: 'bounce',
-    hintMaterial: 'bounce',
+    affordance: 'drop',
     inkBudget: 320,
     star3: 155,
     star2: 80,
@@ -891,17 +918,17 @@ export const LEVELS = [
       { x: 76, y: 365 },
       { x: 374, y: 365 },
     ],
-    hint: Array.from({ length: 17 }, (_, i) => {
-      const a = (i / 16) * Math.PI * 2 - Math.PI / 2;
-      return { x: Math.round(76 + Math.cos(a) * 28), y: Math.round(274 + Math.sin(a) * 28) };
-    }),
+    hint: [
+      { x: 126, y: 217 },
+      { x: 367, y: 116 },
+    ],
   },
   {
     id: 20,
     world: 1,
     title: 'Grand Citadel',
     isBoss: true,
-    affordance: 'anvil',
+    affordance: 'drop',
     inkBudget: 420,
     star3: 170,
     star2: 85,
@@ -912,11 +939,11 @@ export const LEVELS = [
       { x: 225, y: 650, w: 388, h: 24, style: 'grill' },
       { x: 38, y: 626, w: 14, h: 24, style: 'grill' },
       { x: 412, y: 626, w: 14, h: 24, style: 'grill' },
-      { x: 225, y: 455, w: 132, h: 20, style: 'grill' },
-      { x: 88, y: 415, w: 112, h: 20, angle: 18, style: 'grill' },
+      { x: 225, y: 490, w: 132, h: 20, style: 'grill' },
+      { x: 58, y: 415, w: 56, h: 20, angle: 18, style: 'grill' },
     ],
     jellies: [
-      { x: 374, y: 515, w: 84, h: 20, angle: -24, color: '#00E5B4' },
+      { x: 400, y: 515, w: 52, h: 20, angle: -24, color: '#00E5B4' },
     ],
     eggs: [
       { x: 225, y: 618 },
@@ -926,17 +953,19 @@ export const LEVELS = [
       { x: 280, y: 614, w: 26, h: 48 },
     ],
     veggies: [
-      { type: 'onion', x: 225, y: 422 },
-      { type: 'tomato', x: 100, y: 614 },
-      { type: 'chili', x: 350, y: 617 },
+      { type: 'onion', x: 225, y: 457 },
+      { type: 'tomato', x: 122, y: 614 },
+      { type: 'chili', x: 328, y: 617 },
     ],
     coins: [
       { x: 225, y: 365 },
       { x: 374, y: 410 },
     ],
     hint: [
-      { x: 185, y: 355 },
-      { x: 265, y: 355 },
+      { x: 120, y: 465 },
+      { x: 120, y: 335 },
+      { x: 330, y: 335 },
+      { x: 330, y: 465 },
     ],
   },
 
@@ -1017,8 +1046,8 @@ export const LEVELS = [
       { x: 225, y: 315 },
     ],
     hint: [
-      { x: 205, y: 250 },
-      { x: 245, y: 310 },
+      { x: 111, y: 145 },
+      { x: 256, y: 313 },
     ],
   },
   {
@@ -1056,7 +1085,7 @@ export const LEVELS = [
     star3: 145,
     star2: 70,
     platforms: [
-      { x: 160, y: 470, w: 220, h: 24, angle: 16, style: 'marble' },
+      { x: 160, y: 470, w: 220, h: 24, angle: 16, style: 'marble', lip: true },
       { x: 300, y: 635, w: 200, h: 26, style: 'marble' },
     ],
     bombs: [
@@ -1071,8 +1100,8 @@ export const LEVELS = [
       { x: 300, y: 480 },
     ],
     hint: [
-      { x: 80, y: 260 },
-      { x: 135, y: 290 },
+      { x: 199, y: 323 },
+      { x: 372, y: 241 },
     ],
   },
   {
@@ -1137,7 +1166,7 @@ export const LEVELS = [
     star3: 145,
     star2: 70,
     movingPlatforms: [
-      { x: 225, y: 495, w: 150, h: 24, rangeX: 85, speed: 1.45 },
+      { x: 225, y: 495, w: 150, h: 24, rangeX: 85, speed: 1.45, lip: true },
     ],
     platforms: [
       { x: 225, y: 645, w: 340, h: 26, style: 'marble' },
@@ -1153,9 +1182,11 @@ export const LEVELS = [
     coins: [
       { x: 225, y: 345 },
     ],
+    hintMaterial: 'anvil',
     hint: [
-      { x: 190, y: 245 },
-      { x: 260, y: 245 },
+      { x: 137, y: 170 },
+      { x: 215, y: 143 },
+      { x: 335, y: 208 },
     ],
   },
   {
@@ -1184,9 +1215,8 @@ export const LEVELS = [
       { x: 225, y: 375 },
     ],
     hint: [
-      { x: 75, y: 270 },
-      { x: 225, y: 240 },
-      { x: 375, y: 270 },
+      { x: 201, y: 243 },
+      { x: 357, y: 328 },
     ],
   },
   {
@@ -1197,9 +1227,11 @@ export const LEVELS = [
     star3: 150,
     star2: 75,
     platforms: [
+      { x: 142, y: 573, w: 12, h: 30 },
+      { x: 308, y: 573, w: 12, h: 30 },
       { x: 225, y: 655, w: 360, h: 26, style: 'marble' },
-      { x: 135, y: 455, w: 120, h: 22, angle: 14, style: 'marble' },
-      { x: 315, y: 455, w: 120, h: 22, angle: -14, style: 'marble' },
+      { x: 135, y: 455, w: 120, h: 22, angle: 14, style: 'marble', lip: true },
+      { x: 315, y: 455, w: 120, h: 22, angle: -14, style: 'marble', lip: true },
     ],
     seesaws: [
       { x: 225, y: 550, w: 190, h: 16 },
@@ -1210,19 +1242,20 @@ export const LEVELS = [
     veggies: [
       { type: 'tomato', x: 110, y: 414 },
       { type: 'chili', x: 340, y: 417 },
-      { type: 'onion', x: 120, y: 618 },
-      { type: 'tomato', x: 330, y: 617 },
+      { type: 'onion', x: 172, y: 618 },
+      { type: 'tomato', x: 278, y: 617 },
     ],
     coins: [
       { x: 225, y: 330 },
       { x: 150, y: 505 },
       { x: 300, y: 505 },
     ],
+    hintMaterial: 'anvil',
     hint: [
-      { x: 180, y: 245 },
-      { x: 270, y: 245 },
-      { x: 110, y: 300 },
-      { x: 340, y: 300 },
+      { x: 213, y: 376 },
+      { x: 221, y: 247 },
+      { x: 357, y: 258 },
+      { x: 361, y: 370 },
     ],
   },
 
@@ -1246,9 +1279,11 @@ export const LEVELS = [
     coins: [
       { x: 225, y: 310 },
     ],
+    hintMaterial: 'bounce',
     hint: [
-      { x: 185, y: 240 },
-      { x: 265, y: 240 },
+      { x: 61, y: 217 },
+      { x: 178, y: 174 },
+      { x: 232, y: 138 },
     ],
   },
   {
@@ -1259,8 +1294,8 @@ export const LEVELS = [
     star3: 145,
     star2: 75,
     platforms: [
-      { x: 140, y: 455, w: 165, h: 24, angle: 16, style: 'wood' },
-      { x: 310, y: 560, w: 165, h: 24, angle: -16, style: 'wood' },
+      { x: 140, y: 455, w: 165, h: 24, angle: 16, style: 'wood', lip: true },
+      { x: 310, y: 560, w: 165, h: 24, angle: -16, style: 'wood', lip: true },
     ],
     pots: [
       { x: 225, y: 660, w: 112, h: 60 },
@@ -1272,9 +1307,12 @@ export const LEVELS = [
     coins: [
       { x: 225, y: 420 },
     ],
+    hintMaterial: 'bounce',
     hint: [
-      { x: 85, y: 260 },
-      { x: 360, y: 310 },
+      { x: 93, y: 381 },
+      { x: 104, y: 267 },
+      { x: 328, y: 267 },
+      { x: 339, y: 381 },
     ],
   },
   {
@@ -1318,6 +1356,7 @@ export const LEVELS = [
       { x: 225, y: 560, w: 250, h: 16 },
     ],
     platforms: [
+      { x: 112, y: 586, w: 12, h: 36 },
       { x: 225, y: 675, w: 330, h: 24, style: 'wood' },
     ],
     bombs: [
@@ -1331,9 +1370,10 @@ export const LEVELS = [
     coins: [
       { x: 225, y: 380 },
     ],
+    hintMaterial: 'bounce',
     hint: [
-      { x: 120, y: 270 },
-      { x: 185, y: 270 },
+      { x: 36, y: 118 },
+      { x: 197, y: 361 },
     ],
   },
   {
@@ -1358,7 +1398,7 @@ export const LEVELS = [
     ],
     hint: [
       { x: 95, y: 260 },
-      { x: 355, y: 260 },
+      { x: 362, y: 266 },
     ],
   },
   {
@@ -1385,9 +1425,10 @@ export const LEVELS = [
       { x: 350, y: 410 },
     ],
     hint: [
-      { x: 165, y: 260 },
-      { x: 285, y: 260 },
-      { x: 350, y: 330 },
+      { x: 254, y: 415 },
+      { x: 247, y: 251 },
+      { x: 287, y: 251 },
+      { x: 285, y: 382 },
     ],
   },
   {
@@ -1425,7 +1466,7 @@ export const LEVELS = [
     star3: 150,
     star2: 75,
     movingPlatforms: [
-      { x: 225, y: 495, w: 135, h: 22, rangeX: 90, speed: 1.55 },
+      { x: 225, y: 495, w: 135, h: 22, rangeX: 90, speed: 1.55, lip: true },
     ],
     platforms: [
       { x: 120, y: 645, w: 130, h: 24, style: 'wood' },
@@ -1440,8 +1481,8 @@ export const LEVELS = [
       { x: 225, y: 340 },
     ],
     hint: [
-      { x: 95, y: 255 },
-      { x: 355, y: 255 },
+      { x: 112, y: 252 },
+      { x: 359, y: 265 },
     ],
   },
   {
@@ -1471,9 +1512,12 @@ export const LEVELS = [
     coins: [
       { x: 225, y: 385 },
     ],
+    hintMaterial: 'anvil',
     hint: [
-      { x: 190, y: 250 },
-      { x: 260, y: 250 },
+      { x: 102, y: 300 },
+      { x: 95, y: 222 },
+      { x: 210, y: 222 },
+      { x: 197, y: 253 },
     ],
   },
   {
@@ -1485,19 +1529,19 @@ export const LEVELS = [
     star2: 80,
     platforms: [
       { x: 225, y: 660, w: 360, h: 26, style: 'wood' },
-      { x: 130, y: 475, w: 120, h: 22, angle: 16, style: 'wood' },
-      { x: 320, y: 475, w: 120, h: 22, angle: -16, style: 'wood' },
+      { x: 148, y: 535, w: 120, h: 22, angle: 16, style: 'wood', lip: true },
+      { x: 302, y: 535, w: 120, h: 22, angle: -16, style: 'wood', lip: true },
     ],
     eggs: [
       { x: 225, y: 626 },
     ],
     bombs: [
-      { x: 105, y: 625 },
-      { x: 345, y: 625 },
+      { x: 72, y: 625 },
+      { x: 378, y: 625 },
     ],
     veggies: [
-      { type: 'chili', x: 125, y: 433 },
-      { type: 'chili', x: 325, y: 433 },
+      { type: 'chili', x: 140, y: 493 },
+      { type: 'chili', x: 310, y: 493 },
       { type: 'tomato', x: 150, y: 622 },
       { type: 'onion', x: 300, y: 623 },
     ],
@@ -1505,10 +1549,10 @@ export const LEVELS = [
       { x: 225, y: 340 },
     ],
     hint: [
-      { x: 90, y: 245 },
-      { x: 155, y: 245 },
-      { x: 295, y: 245 },
-      { x: 360, y: 245 },
+      { x: 70, y: 380 },
+      { x: 66, y: 252 },
+      { x: 377, y: 251 },
+      { x: 380, y: 380 },
     ],
   },
 
@@ -1521,7 +1565,7 @@ export const LEVELS = [
     star3: 150,
     star2: 75,
     movingPlatforms: [
-      { x: 225, y: 540, w: 145, h: 24, rangeX: 95, speed: 1.4 },
+      { x: 225, y: 540, w: 145, h: 24, rangeX: 95, speed: 1.4, lip: true },
     ],
     pots: [
       { x: 225, y: 675, w: 120, h: 58 },
@@ -1534,8 +1578,8 @@ export const LEVELS = [
       { x: 225, y: 360 },
     ],
     hint: [
-      { x: 175, y: 250 },
-      { x: 275, y: 250 },
+      { x: 43, y: 229 },
+      { x: 366, y: 268 },
     ],
   },
   {
@@ -1559,9 +1603,12 @@ export const LEVELS = [
     coins: [
       { x: 225, y: 410 },
     ],
+    hintMaterial: 'bounce',
     hint: [
-      { x: 180, y: 255 },
-      { x: 270, y: 255 },
+      { x: 178, y: 406 },
+      { x: 162, y: 285 },
+      { x: 208, y: 265 },
+      { x: 208, y: 406 },
     ],
   },
   {
@@ -1588,10 +1635,10 @@ export const LEVELS = [
       { x: 330, y: 390 },
     ],
     hint: [
-      { x: 95, y: 260 },
-      { x: 145, y: 320 },
-      { x: 305, y: 320 },
-      { x: 355, y: 260 },
+      { x: 123, y: 338 },
+      { x: 110, y: 150 },
+      { x: 344, y: 146 },
+      { x: 343, y: 319 },
     ],
   },
   {
@@ -1606,6 +1653,10 @@ export const LEVELS = [
     ],
     pots: [
       { x: 310, y: 655, w: 112, h: 62 },
+    ],
+    platforms: [
+      { x: 98, y: 513, w: 12, h: 60 },
+      { x: 232, y: 513, w: 12, h: 60 },
     ],
     veggies: [
       { type: 'onion', x: 205, y: 441 },
@@ -1642,9 +1693,12 @@ export const LEVELS = [
     coins: [
       { x: 225, y: 365 },
     ],
+    hintMaterial: 'bounce',
     hint: [
-      { x: 95, y: 255 },
-      { x: 355, y: 255 },
+      { x: 127, y: 279 },
+      { x: 139, y: 182 },
+      { x: 322, y: 190 },
+      { x: 353, y: 303 },
     ],
   },
   {
@@ -1707,6 +1761,7 @@ export const LEVELS = [
     star3: 150,
     star2: 75,
     platforms: [
+      { x: 296, y: 523, w: 12, h: 40 },
       { x: 120, y: 625, w: 120, h: 24, style: 'wood' },
       { x: 330, y: 625, w: 120, h: 24, style: 'wood' },
     ],
@@ -1723,9 +1778,12 @@ export const LEVELS = [
     coins: [
       { x: 330, y: 390 },
     ],
+    hintMaterial: 'anvil',
     hint: [
-      { x: 240, y: 245 },
-      { x: 340, y: 245 },
+      { x: 285, y: 293 },
+      { x: 282, y: 207 },
+      { x: 342, y: 207 },
+      { x: 348, y: 293 },
     ],
   },
   {
@@ -1766,7 +1824,7 @@ export const LEVELS = [
     star3: 155,
     star2: 80,
     movingPlatforms: [
-      { x: 225, y: 465, w: 140, h: 22, rangeX: 75, speed: 1.5 },
+      { x: 225, y: 465, w: 140, h: 22, rangeX: 75, speed: 1.5, lip: true },
     ],
     platforms: [
       { x: 225, y: 660, w: 350, h: 26, style: 'wood' },
@@ -1784,9 +1842,12 @@ export const LEVELS = [
       { x: 150, y: 345 },
       { x: 300, y: 345 },
     ],
+    hintMaterial: 'bounce',
     hint: [
-      { x: 190, y: 245 },
-      { x: 260, y: 245 },
+      { x: 197, y: 425 },
+      { x: 225, y: 222 },
+      { x: 347, y: 234 },
+      { x: 324, y: 295 },
     ],
   },
 
@@ -1800,8 +1861,8 @@ export const LEVELS = [
     star2: 75,
     platforms: [
       { x: 225, y: 640, w: 330, h: 26, style: 'grill' },
-      { x: 120, y: 470, w: 110, h: 22, angle: 14, style: 'grill' },
-      { x: 330, y: 470, w: 110, h: 22, angle: -14, style: 'grill' },
+      { x: 120, y: 470, w: 110, h: 22, angle: 14, style: 'grill', lip: true },
+      { x: 330, y: 470, w: 110, h: 22, angle: -14, style: 'grill', lip: true },
     ],
     veggies: [
       { type: 'chili', x: 110, y: 430 },
@@ -1811,9 +1872,10 @@ export const LEVELS = [
     coins: [
       { x: 225, y: 350 },
     ],
+    hintMaterial: 'bounce',
     hint: [
-      { x: 85, y: 255 },
-      { x: 365, y: 255 },
+      { x: 93, y: 263 },
+      { x: 381, y: 286 },
     ],
   },
   {
@@ -1829,6 +1891,10 @@ export const LEVELS = [
     ],
     pots: [
       { x: 225, y: 665, w: 116, h: 60 },
+    ],
+    platforms: [
+      { x: 75, y: 568, w: 12, h: 60 },
+      { x: 375, y: 568, w: 12, h: 60 },
     ],
     veggies: [
       { type: 'onion', x: 105, y: 495 },
@@ -1877,6 +1943,8 @@ export const LEVELS = [
     star3: 155,
     star2: 80,
     platforms: [
+      { x: 62, y: 592, w: 12, h: 80 },
+      { x: 388, y: 592, w: 12, h: 80 },
       { x: 225, y: 645, w: 340, h: 26, style: 'grill' },
       { x: 155, y: 540, w: 22, h: 175, style: 'grill' },
       { x: 295, y: 540, w: 22, h: 175, style: 'grill' },
@@ -1895,10 +1963,10 @@ export const LEVELS = [
       { x: 355, y: 390 },
     ],
     hint: [
-      { x: 65, y: 255 },
-      { x: 120, y: 255 },
-      { x: 330, y: 255 },
-      { x: 385, y: 255 },
+      { x: 78, y: 340 },
+      { x: 90, y: 183 },
+      { x: 369, y: 165 },
+      { x: 361, y: 311 },
     ],
   },
   {
@@ -1912,7 +1980,7 @@ export const LEVELS = [
       { x: 225, y: 640, w: 190, h: 24, color: '#B388FF' },
     ],
     movingPlatforms: [
-      { x: 225, y: 470, w: 150, h: 22, rangeX: 80, speed: 1.5 },
+      { x: 225, y: 470, w: 150, h: 22, rangeX: 80, speed: 1.5, lip: true },
     ],
     veggies: [
       { type: 'onion', x: 185, y: 435 },
@@ -1921,9 +1989,10 @@ export const LEVELS = [
     coins: [
       { x: 225, y: 315 },
     ],
+    hintMaterial: 'anvil',
     hint: [
-      { x: 165, y: 235 },
-      { x: 285, y: 235 },
+      { x: 211, y: 172 },
+      { x: 386, y: 294 },
     ],
   },
   {
@@ -1969,6 +2038,10 @@ export const LEVELS = [
       { x: 105, y: 665, w: 100, h: 58 },
       { x: 345, y: 665, w: 100, h: 58 },
     ],
+    platforms: [
+      { x: 122, y: 533, w: 12, h: 60 },
+      { x: 328, y: 533, w: 12, h: 60 },
+    ],
     veggies: [
       { type: 'tomato', x: 155, y: 460 },
       { type: 'onion', x: 295, y: 461 },
@@ -1991,8 +2064,8 @@ export const LEVELS = [
     star2: 80,
     platforms: [
       { x: 225, y: 655, w: 360, h: 26, style: 'grill' },
-      { x: 125, y: 485, w: 115, h: 22, angle: 12, style: 'grill' },
-      { x: 325, y: 485, w: 115, h: 22, angle: -12, style: 'grill' },
+      { x: 150, y: 530, w: 115, h: 22, angle: 12, style: 'grill', lip: true },
+      { x: 300, y: 530, w: 115, h: 22, angle: -12, style: 'grill', lip: true },
     ],
     eggs: [
       { x: 225, y: 621 },
@@ -2002,19 +2075,19 @@ export const LEVELS = [
       { x: 315, y: 616, w: 46, h: 46 },
     ],
     veggies: [
-      { type: 'chili', x: 115, y: 444 },
-      { type: 'tomato', x: 335, y: 441 },
-      { type: 'onion', x: 80, y: 618 },
-      { type: 'onion', x: 370, y: 618 },
+      { type: 'chili', x: 140, y: 489 },
+      { type: 'tomato', x: 310, y: 486 },
+      { type: 'onion', x: 72, y: 618 },
+      { type: 'onion', x: 378, y: 618 },
     ],
     coins: [
       { x: 225, y: 350 },
     ],
     hint: [
-      { x: 75, y: 245 },
-      { x: 140, y: 245 },
-      { x: 310, y: 245 },
-      { x: 375, y: 245 },
+      { x: 78, y: 375 },
+      { x: 78, y: 250 },
+      { x: 372, y: 250 },
+      { x: 372, y: 375 },
     ],
   },
   {
@@ -2043,8 +2116,9 @@ export const LEVELS = [
       { x: 225, y: 315 },
     ],
     hint: [
-      { x: 195, y: 240 },
-      { x: 255, y: 240 },
+      { x: 65, y: 273 },
+      { x: 161, y: 167 },
+      { x: 217, y: 202 },
     ],
   },
   {
@@ -2055,9 +2129,11 @@ export const LEVELS = [
     star3: 165,
     star2: 85,
     platforms: [
+      { x: 141, y: 578, w: 12, h: 30 },
+      { x: 309, y: 578, w: 12, h: 30 },
       { x: 225, y: 665, w: 370, h: 26, style: 'grill' },
-      { x: 120, y: 460, w: 115, h: 22, angle: 16, style: 'grill' },
-      { x: 330, y: 460, w: 115, h: 22, angle: -16, style: 'grill' },
+      { x: 120, y: 460, w: 115, h: 22, angle: 16, style: 'grill', lip: true },
+      { x: 330, y: 460, w: 115, h: 22, angle: -16, style: 'grill', lip: true },
     ],
     seesaws: [
       { x: 225, y: 555, w: 190, h: 16 },
@@ -2072,9 +2148,9 @@ export const LEVELS = [
     veggies: [
       { type: 'tomato', x: 100, y: 419 },
       { type: 'chili', x: 350, y: 422 },
-      { type: 'onion', x: 145, y: 628 },
+      { type: 'onion', x: 172, y: 628 },
       { type: 'tomato', x: 225, y: 627 },
-      { type: 'chili', x: 305, y: 630 },
+      { type: 'chili', x: 278, y: 630 },
     ],
     coins: [
       { x: 225, y: 315 },
@@ -2082,10 +2158,10 @@ export const LEVELS = [
       { x: 310, y: 515 },
     ],
     hint: [
-      { x: 185, y: 235 },
-      { x: 265, y: 235 },
-      { x: 95, y: 280 },
-      { x: 355, y: 280 },
+      { x: 239, y: 265 },
+      { x: 220, y: 171 },
+      { x: 266, y: 181 },
+      { x: 260, y: 265 },
     ],
   },
   {
@@ -2136,12 +2212,20 @@ export const LEVELS = [
     ],
     "hint": [
       {
-        "x": 185,
-        "y": 240
+        "x": 121,
+        "y": 431
       },
       {
-        "x": 265,
-        "y": 240
+        "x": 130,
+        "y": 253
+      },
+      {
+        "x": 323,
+        "y": 253
+      },
+      {
+        "x": 314,
+        "y": 431
       }
     ]
   },
@@ -2159,7 +2243,8 @@ export const LEVELS = [
         "w": 135,
         "h": 22,
         "angle": 15,
-        "style": "wood"
+        "style": "wood",
+        "lip": true
       },
       {
         "x": 325,
@@ -2167,7 +2252,8 @@ export const LEVELS = [
         "w": 135,
         "h": 22,
         "angle": -15,
-        "style": "wood"
+        "style": "wood",
+        "lip": true
       },
       {
         "x": 225,
@@ -2200,22 +2286,19 @@ export const LEVELS = [
         "y": 340
       }
     ],
+    "hintMaterial": "bounce",
     "hint": [
       {
-        "x": 80,
-        "y": 245
+        "x": 139,
+        "y": 228
       },
       {
-        "x": 145,
-        "y": 245
+        "x": 199,
+        "y": 142
       },
       {
-        "x": 305,
-        "y": 245
-      },
-      {
-        "x": 370,
-        "y": 245
+        "x": 294,
+        "y": 127
       }
     ]
   },
@@ -2260,12 +2343,16 @@ export const LEVELS = [
     ],
     "hint": [
       {
-        "x": 195,
-        "y": 250
+        "x": 229,
+        "y": 118
       },
       {
-        "x": 255,
-        "y": 250
+        "x": 340,
+        "y": 121
+      },
+      {
+        "x": 370,
+        "y": 136
       }
     ],
     "bombs": [
@@ -2297,6 +2384,12 @@ export const LEVELS = [
     "star3": 159,
     "star2": 81,
     "platforms": [
+      {
+        "x": 328,
+        "y": 570,
+        "w": 12,
+        "h": 34
+      },
       {
         "x": 225,
         "y": 665,
@@ -2330,12 +2423,16 @@ export const LEVELS = [
     ],
     "hint": [
       {
-        "x": 120,
-        "y": 260
+        "x": 32,
+        "y": 286
       },
       {
-        "x": 185,
-        "y": 260
+        "x": 151,
+        "y": 307
+      },
+      {
+        "x": 300,
+        "y": 418
       }
     ],
     "seesaws": [
@@ -2375,12 +2472,16 @@ export const LEVELS = [
     ],
     "hint": [
       {
-        "x": 175,
-        "y": 245
+        "x": 26,
+        "y": 251
       },
       {
-        "x": 275,
-        "y": 245
+        "x": 175,
+        "y": 246
+      },
+      {
+        "x": 323,
+        "y": 354
       }
     ],
     "movingPlatforms": [
@@ -2390,7 +2491,8 @@ export const LEVELS = [
         "w": 145,
         "h": 22,
         "rangeX": 85,
-        "speed": 1.45
+        "speed": 1.45,
+        "lip": true
       }
     ],
     "pots": [
@@ -2462,20 +2564,20 @@ export const LEVELS = [
     ],
     "hint": [
       {
-        "x": 68,
-        "y": 255
+        "x": 90,
+        "y": 310
       },
       {
-        "x": 120,
-        "y": 255
+        "x": 90,
+        "y": 150
       },
       {
-        "x": 330,
-        "y": 255
+        "x": 360,
+        "y": 150
       },
       {
-        "x": 382,
-        "y": 255
+        "x": 360,
+        "y": 310
       }
     ],
     "eggs": [
@@ -2524,14 +2626,15 @@ export const LEVELS = [
         "y": 340
       }
     ],
+    "hintMaterial": "anvil",
     "hint": [
       {
-        "x": 150,
-        "y": 255
+        "x": 160,
+        "y": 192
       },
       {
-        "x": 300,
-        "y": 255
+        "x": 357,
+        "y": 230
       }
     ],
     "jellies": [
@@ -2700,6 +2803,18 @@ export const LEVELS = [
     "star2": 93,
     "platforms": [
       {
+        "x": 141,
+        "y": 578,
+        "w": 12,
+        "h": 30
+      },
+      {
+        "x": 309,
+        "y": 578,
+        "w": 12,
+        "h": 30
+      },
+      {
         "x": 225,
         "y": 665,
         "w": 370,
@@ -2712,7 +2827,8 @@ export const LEVELS = [
         "w": 115,
         "h": 22,
         "angle": 15,
-        "style": "wood"
+        "style": "wood",
+        "lip": true
       },
       {
         "x": 330,
@@ -2720,7 +2836,8 @@ export const LEVELS = [
         "w": 115,
         "h": 22,
         "angle": -15,
-        "style": "wood"
+        "style": "wood",
+        "lip": true
       }
     ],
     "veggies": [
@@ -2736,7 +2853,7 @@ export const LEVELS = [
       },
       {
         "type": "tomato",
-        "x": 145,
+        "x": 172,
         "y": 627
       },
       {
@@ -2746,7 +2863,7 @@ export const LEVELS = [
       },
       {
         "type": "onion",
-        "x": 305,
+        "x": 278,
         "y": 628
       }
     ],
@@ -2764,22 +2881,15 @@ export const LEVELS = [
         "y": 515
       }
     ],
+    "hintMaterial": "bounce",
     "hint": [
       {
-        "x": 185,
-        "y": 235
+        "x": 145,
+        "y": 252
       },
       {
-        "x": 265,
-        "y": 235
-      },
-      {
-        "x": 95,
-        "y": 280
-      },
-      {
-        "x": 355,
-        "y": 280
+        "x": 227,
+        "y": 200
       }
     ],
     "seesaws": [
@@ -2861,12 +2971,20 @@ export const LEVELS = [
     ],
     "hint": [
       {
-        "x": 185,
-        "y": 240
+        "x": 121,
+        "y": 431
       },
       {
-        "x": 265,
-        "y": 240
+        "x": 130,
+        "y": 253
+      },
+      {
+        "x": 323,
+        "y": 253
+      },
+      {
+        "x": 314,
+        "y": 431
       }
     ]
   },
@@ -2884,7 +3002,8 @@ export const LEVELS = [
         "w": 135,
         "h": 22,
         "angle": 15,
-        "style": "marble"
+        "style": "marble",
+        "lip": true
       },
       {
         "x": 325,
@@ -2892,7 +3011,8 @@ export const LEVELS = [
         "w": 135,
         "h": 22,
         "angle": -15,
-        "style": "marble"
+        "style": "marble",
+        "lip": true
       },
       {
         "x": 225,
@@ -2925,22 +3045,19 @@ export const LEVELS = [
         "y": 340
       }
     ],
+    "hintMaterial": "bounce",
     "hint": [
       {
-        "x": 80,
-        "y": 245
+        "x": 139,
+        "y": 228
       },
       {
-        "x": 145,
-        "y": 245
+        "x": 199,
+        "y": 142
       },
       {
-        "x": 305,
-        "y": 245
-      },
-      {
-        "x": 370,
-        "y": 245
+        "x": 294,
+        "y": 127
       }
     ]
   },
@@ -2985,12 +3102,16 @@ export const LEVELS = [
     ],
     "hint": [
       {
-        "x": 195,
-        "y": 250
+        "x": 229,
+        "y": 118
       },
       {
-        "x": 255,
-        "y": 250
+        "x": 340,
+        "y": 121
+      },
+      {
+        "x": 370,
+        "y": 136
       }
     ],
     "bombs": [
@@ -3022,6 +3143,12 @@ export const LEVELS = [
     "star3": 159,
     "star2": 81,
     "platforms": [
+      {
+        "x": 328,
+        "y": 570,
+        "w": 12,
+        "h": 34
+      },
       {
         "x": 225,
         "y": 665,
@@ -3055,12 +3182,16 @@ export const LEVELS = [
     ],
     "hint": [
       {
-        "x": 120,
-        "y": 260
+        "x": 32,
+        "y": 286
       },
       {
-        "x": 185,
-        "y": 260
+        "x": 151,
+        "y": 307
+      },
+      {
+        "x": 300,
+        "y": 418
       }
     ],
     "seesaws": [
@@ -3100,12 +3231,16 @@ export const LEVELS = [
     ],
     "hint": [
       {
-        "x": 175,
-        "y": 245
+        "x": 26,
+        "y": 251
       },
       {
-        "x": 275,
-        "y": 245
+        "x": 175,
+        "y": 246
+      },
+      {
+        "x": 323,
+        "y": 354
       }
     ],
     "movingPlatforms": [
@@ -3115,7 +3250,8 @@ export const LEVELS = [
         "w": 145,
         "h": 22,
         "rangeX": 85,
-        "speed": 1.53
+        "speed": 1.53,
+        "lip": true
       }
     ],
     "pots": [
@@ -3187,20 +3323,20 @@ export const LEVELS = [
     ],
     "hint": [
       {
-        "x": 68,
-        "y": 255
+        "x": 90,
+        "y": 310
       },
       {
-        "x": 120,
-        "y": 255
+        "x": 90,
+        "y": 150
       },
       {
-        "x": 330,
-        "y": 255
+        "x": 360,
+        "y": 150
       },
       {
-        "x": 382,
-        "y": 255
+        "x": 360,
+        "y": 310
       }
     ],
     "eggs": [
@@ -3249,14 +3385,15 @@ export const LEVELS = [
         "y": 340
       }
     ],
+    "hintMaterial": "anvil",
     "hint": [
       {
-        "x": 150,
-        "y": 255
+        "x": 160,
+        "y": 192
       },
       {
-        "x": 300,
-        "y": 255
+        "x": 357,
+        "y": 230
       }
     ],
     "jellies": [
@@ -3425,6 +3562,18 @@ export const LEVELS = [
     "star2": 93,
     "platforms": [
       {
+        "x": 141,
+        "y": 578,
+        "w": 12,
+        "h": 30
+      },
+      {
+        "x": 309,
+        "y": 578,
+        "w": 12,
+        "h": 30
+      },
+      {
         "x": 225,
         "y": 665,
         "w": 370,
@@ -3437,7 +3586,8 @@ export const LEVELS = [
         "w": 115,
         "h": 22,
         "angle": 15,
-        "style": "marble"
+        "style": "marble",
+        "lip": true
       },
       {
         "x": 330,
@@ -3445,7 +3595,8 @@ export const LEVELS = [
         "w": 115,
         "h": 22,
         "angle": -15,
-        "style": "marble"
+        "style": "marble",
+        "lip": true
       }
     ],
     "veggies": [
@@ -3461,7 +3612,7 @@ export const LEVELS = [
       },
       {
         "type": "onion",
-        "x": 145,
+        "x": 172,
         "y": 628
       },
       {
@@ -3471,7 +3622,7 @@ export const LEVELS = [
       },
       {
         "type": "chili",
-        "x": 305,
+        "x": 278,
         "y": 630
       }
     ],
@@ -3489,22 +3640,15 @@ export const LEVELS = [
         "y": 515
       }
     ],
+    "hintMaterial": "bounce",
     "hint": [
       {
-        "x": 185,
-        "y": 235
+        "x": 145,
+        "y": 252
       },
       {
-        "x": 265,
-        "y": 235
-      },
-      {
-        "x": 95,
-        "y": 280
-      },
-      {
-        "x": 355,
-        "y": 280
+        "x": 227,
+        "y": 200
       }
     ],
     "seesaws": [
@@ -3586,12 +3730,20 @@ export const LEVELS = [
     ],
     "hint": [
       {
-        "x": 185,
-        "y": 240
+        "x": 121,
+        "y": 431
       },
       {
-        "x": 265,
-        "y": 240
+        "x": 130,
+        "y": 253
+      },
+      {
+        "x": 323,
+        "y": 253
+      },
+      {
+        "x": 314,
+        "y": 431
       }
     ]
   },
@@ -3652,20 +3804,20 @@ export const LEVELS = [
     ],
     "hint": [
       {
-        "x": 80,
-        "y": 245
+        "x": 247,
+        "y": 224
       },
       {
-        "x": 145,
-        "y": 245
+        "x": 236,
+        "y": 211
       },
       {
-        "x": 305,
-        "y": 245
+        "x": 350,
+        "y": 211
       },
       {
-        "x": 370,
-        "y": 245
+        "x": 362,
+        "y": 224
       }
     ]
   },
@@ -3710,12 +3862,16 @@ export const LEVELS = [
     ],
     "hint": [
       {
-        "x": 195,
-        "y": 250
+        "x": 229,
+        "y": 118
       },
       {
-        "x": 255,
-        "y": 250
+        "x": 340,
+        "y": 121
+      },
+      {
+        "x": 370,
+        "y": 136
       }
     ],
     "bombs": [
@@ -3747,6 +3903,12 @@ export const LEVELS = [
     "star3": 159,
     "star2": 81,
     "platforms": [
+      {
+        "x": 328,
+        "y": 570,
+        "w": 12,
+        "h": 34
+      },
       {
         "x": 225,
         "y": 665,
@@ -3780,12 +3942,16 @@ export const LEVELS = [
     ],
     "hint": [
       {
-        "x": 120,
-        "y": 260
+        "x": 32,
+        "y": 286
       },
       {
-        "x": 185,
-        "y": 260
+        "x": 151,
+        "y": 307
+      },
+      {
+        "x": 300,
+        "y": 418
       }
     ],
     "seesaws": [
@@ -3825,12 +3991,16 @@ export const LEVELS = [
     ],
     "hint": [
       {
-        "x": 175,
-        "y": 245
+        "x": 26,
+        "y": 251
       },
       {
-        "x": 275,
-        "y": 245
+        "x": 175,
+        "y": 246
+      },
+      {
+        "x": 323,
+        "y": 354
       }
     ],
     "movingPlatforms": [
@@ -3840,7 +4010,8 @@ export const LEVELS = [
         "w": 145,
         "h": 22,
         "rangeX": 85,
-        "speed": 1.61
+        "speed": 1.61,
+        "lip": true
       }
     ],
     "pots": [
@@ -3912,20 +4083,20 @@ export const LEVELS = [
     ],
     "hint": [
       {
-        "x": 68,
-        "y": 255
+        "x": 90,
+        "y": 310
       },
       {
-        "x": 120,
-        "y": 255
+        "x": 90,
+        "y": 150
       },
       {
-        "x": 330,
-        "y": 255
+        "x": 360,
+        "y": 150
       },
       {
-        "x": 382,
-        "y": 255
+        "x": 360,
+        "y": 310
       }
     ],
     "eggs": [
@@ -3974,14 +4145,15 @@ export const LEVELS = [
         "y": 340
       }
     ],
+    "hintMaterial": "anvil",
     "hint": [
       {
-        "x": 150,
-        "y": 255
+        "x": 160,
+        "y": 192
       },
       {
-        "x": 300,
-        "y": 255
+        "x": 357,
+        "y": 230
       }
     ],
     "jellies": [
@@ -4150,6 +4322,18 @@ export const LEVELS = [
     "star2": 93,
     "platforms": [
       {
+        "x": 141,
+        "y": 578,
+        "w": 12,
+        "h": 30
+      },
+      {
+        "x": 309,
+        "y": 578,
+        "w": 12,
+        "h": 30
+      },
+      {
         "x": 225,
         "y": 665,
         "w": 370,
@@ -4162,7 +4346,8 @@ export const LEVELS = [
         "w": 115,
         "h": 22,
         "angle": 15,
-        "style": "marble"
+        "style": "marble",
+        "lip": true
       },
       {
         "x": 330,
@@ -4170,7 +4355,8 @@ export const LEVELS = [
         "w": 115,
         "h": 22,
         "angle": -15,
-        "style": "marble"
+        "style": "marble",
+        "lip": true
       }
     ],
     "veggies": [
@@ -4186,7 +4372,7 @@ export const LEVELS = [
       },
       {
         "type": "chili",
-        "x": 145,
+        "x": 172,
         "y": 630
       },
       {
@@ -4196,7 +4382,7 @@ export const LEVELS = [
       },
       {
         "type": "tomato",
-        "x": 305,
+        "x": 278,
         "y": 627
       }
     ],
@@ -4214,22 +4400,15 @@ export const LEVELS = [
         "y": 515
       }
     ],
+    "hintMaterial": "bounce",
     "hint": [
       {
-        "x": 185,
-        "y": 235
+        "x": 145,
+        "y": 252
       },
       {
-        "x": 265,
-        "y": 235
-      },
-      {
-        "x": 95,
-        "y": 280
-      },
-      {
-        "x": 355,
-        "y": 280
+        "x": 227,
+        "y": 200
       }
     ],
     "seesaws": [
@@ -4311,12 +4490,20 @@ export const LEVELS = [
     ],
     "hint": [
       {
-        "x": 185,
-        "y": 240
+        "x": 121,
+        "y": 431
       },
       {
-        "x": 265,
-        "y": 240
+        "x": 130,
+        "y": 253
+      },
+      {
+        "x": 323,
+        "y": 253
+      },
+      {
+        "x": 314,
+        "y": 431
       }
     ]
   },
@@ -4334,7 +4521,8 @@ export const LEVELS = [
         "w": 135,
         "h": 22,
         "angle": 15,
-        "style": "grill"
+        "style": "grill",
+        "lip": true
       },
       {
         "x": 325,
@@ -4342,7 +4530,8 @@ export const LEVELS = [
         "w": 135,
         "h": 22,
         "angle": -15,
-        "style": "grill"
+        "style": "grill",
+        "lip": true
       },
       {
         "x": 225,
@@ -4375,22 +4564,19 @@ export const LEVELS = [
         "y": 340
       }
     ],
+    "hintMaterial": "bounce",
     "hint": [
       {
-        "x": 80,
-        "y": 245
+        "x": 139,
+        "y": 228
       },
       {
-        "x": 145,
-        "y": 245
+        "x": 199,
+        "y": 142
       },
       {
-        "x": 305,
-        "y": 245
-      },
-      {
-        "x": 370,
-        "y": 245
+        "x": 294,
+        "y": 127
       }
     ]
   },
@@ -4435,12 +4621,16 @@ export const LEVELS = [
     ],
     "hint": [
       {
-        "x": 195,
-        "y": 250
+        "x": 229,
+        "y": 118
       },
       {
-        "x": 255,
-        "y": 250
+        "x": 340,
+        "y": 121
+      },
+      {
+        "x": 370,
+        "y": 136
       }
     ],
     "bombs": [
@@ -4472,6 +4662,12 @@ export const LEVELS = [
     "star3": 159,
     "star2": 81,
     "platforms": [
+      {
+        "x": 328,
+        "y": 570,
+        "w": 12,
+        "h": 34
+      },
       {
         "x": 225,
         "y": 665,
@@ -4505,12 +4701,16 @@ export const LEVELS = [
     ],
     "hint": [
       {
-        "x": 120,
-        "y": 260
+        "x": 32,
+        "y": 286
       },
       {
-        "x": 185,
-        "y": 260
+        "x": 151,
+        "y": 307
+      },
+      {
+        "x": 300,
+        "y": 418
       }
     ],
     "seesaws": [
@@ -4550,12 +4750,16 @@ export const LEVELS = [
     ],
     "hint": [
       {
-        "x": 175,
-        "y": 245
+        "x": 26,
+        "y": 251
       },
       {
-        "x": 275,
-        "y": 245
+        "x": 175,
+        "y": 246
+      },
+      {
+        "x": 323,
+        "y": 354
       }
     ],
     "movingPlatforms": [
@@ -4565,7 +4769,8 @@ export const LEVELS = [
         "w": 145,
         "h": 22,
         "rangeX": 85,
-        "speed": 1.69
+        "speed": 1.69,
+        "lip": true
       }
     ],
     "pots": [
@@ -4637,20 +4842,20 @@ export const LEVELS = [
     ],
     "hint": [
       {
-        "x": 68,
-        "y": 255
+        "x": 90,
+        "y": 310
       },
       {
-        "x": 120,
-        "y": 255
+        "x": 90,
+        "y": 150
       },
       {
-        "x": 330,
-        "y": 255
+        "x": 360,
+        "y": 150
       },
       {
-        "x": 382,
-        "y": 255
+        "x": 360,
+        "y": 310
       }
     ],
     "eggs": [
@@ -4699,14 +4904,15 @@ export const LEVELS = [
         "y": 340
       }
     ],
+    "hintMaterial": "anvil",
     "hint": [
       {
-        "x": 150,
-        "y": 255
+        "x": 160,
+        "y": 192
       },
       {
-        "x": 300,
-        "y": 255
+        "x": 357,
+        "y": 230
       }
     ],
     "jellies": [
@@ -4875,6 +5081,18 @@ export const LEVELS = [
     "star2": 93,
     "platforms": [
       {
+        "x": 141,
+        "y": 578,
+        "w": 12,
+        "h": 30
+      },
+      {
+        "x": 309,
+        "y": 578,
+        "w": 12,
+        "h": 30
+      },
+      {
         "x": 225,
         "y": 665,
         "w": 370,
@@ -4887,7 +5105,8 @@ export const LEVELS = [
         "w": 115,
         "h": 22,
         "angle": 15,
-        "style": "grill"
+        "style": "grill",
+        "lip": true
       },
       {
         "x": 330,
@@ -4895,7 +5114,8 @@ export const LEVELS = [
         "w": 115,
         "h": 22,
         "angle": -15,
-        "style": "grill"
+        "style": "grill",
+        "lip": true
       }
     ],
     "veggies": [
@@ -4911,7 +5131,7 @@ export const LEVELS = [
       },
       {
         "type": "tomato",
-        "x": 145,
+        "x": 172,
         "y": 627
       },
       {
@@ -4921,7 +5141,7 @@ export const LEVELS = [
       },
       {
         "type": "onion",
-        "x": 305,
+        "x": 278,
         "y": 628
       }
     ],
@@ -4939,22 +5159,15 @@ export const LEVELS = [
         "y": 515
       }
     ],
+    "hintMaterial": "bounce",
     "hint": [
       {
-        "x": 185,
-        "y": 235
+        "x": 145,
+        "y": 252
       },
       {
-        "x": 265,
-        "y": 235
-      },
-      {
-        "x": 95,
-        "y": 280
-      },
-      {
-        "x": 355,
-        "y": 280
+        "x": 227,
+        "y": 200
       }
     ],
     "seesaws": [
@@ -5042,12 +5255,20 @@ export const LEVELS = [
     ],
     "hint": [
       {
-        "x": 170,
-        "y": 235
+        "x": 125,
+        "y": 386
       },
       {
-        "x": 280,
-        "y": 235
+        "x": 104,
+        "y": 199
+      },
+      {
+        "x": 321,
+        "y": 230
+      },
+      {
+        "x": 324,
+        "y": 437
       }
     ]
   },
@@ -5065,7 +5286,8 @@ export const LEVELS = [
         "w": 135,
         "h": 22,
         "angle": 16,
-        "style": "grill"
+        "style": "grill",
+        "lip": true
       },
       {
         "x": 330,
@@ -5073,7 +5295,8 @@ export const LEVELS = [
         "w": 135,
         "h": 22,
         "angle": -16,
-        "style": "grill"
+        "style": "grill",
+        "lip": true
       },
       {
         "x": 225,
@@ -5111,22 +5334,15 @@ export const LEVELS = [
         "y": 335
       }
     ],
+    "hintMaterial": "bounce",
     "hint": [
       {
-        "x": 75,
-        "y": 245
+        "x": 47,
+        "y": 140
       },
       {
-        "x": 145,
-        "y": 245
-      },
-      {
-        "x": 305,
-        "y": 245
-      },
-      {
-        "x": 375,
-        "y": 245
+        "x": 370,
+        "y": 210
       }
     ]
   },
@@ -5199,6 +5415,12 @@ export const LEVELS = [
     "star2": 86,
     "platforms": [
       {
+        "x": 118,
+        "y": 566,
+        "w": 12,
+        "h": 36
+      },
+      {
         "x": 225,
         "y": 665,
         "w": 350,
@@ -5229,14 +5451,23 @@ export const LEVELS = [
         "y": 335
       }
     ],
+    "hintMaterial": "bounce",
     "hint": [
       {
-        "x": 115,
-        "y": 255
+        "x": 171,
+        "y": 311
       },
       {
-        "x": 185,
-        "y": 255
+        "x": 161,
+        "y": 214
+      },
+      {
+        "x": 369,
+        "y": 202
+      },
+      {
+        "x": 333,
+        "y": 228
       }
     ],
     "seesaws": [
@@ -5293,14 +5524,15 @@ export const LEVELS = [
         "y": 335
       }
     ],
+    "hintMaterial": "anvil",
     "hint": [
       {
-        "x": 155,
-        "y": 245
+        "x": 112,
+        "y": 203
       },
       {
-        "x": 295,
-        "y": 245
+        "x": 287,
+        "y": 117
       }
     ],
     "jellies": [
@@ -5382,22 +5614,23 @@ export const LEVELS = [
         "y": 380
       }
     ],
+    "hintMaterial": "bounce",
     "hint": [
       {
+        "x": 103,
+        "y": 267
+      },
+      {
         "x": 68,
-        "y": 250
+        "y": 128
       },
       {
-        "x": 122,
-        "y": 250
+        "x": 337,
+        "y": 122
       },
       {
-        "x": 328,
-        "y": 250
-      },
-      {
-        "x": 382,
-        "y": 250
+        "x": 379,
+        "y": 321
       }
     ],
     "eggs": [
@@ -5453,12 +5686,12 @@ export const LEVELS = [
     ],
     "hint": [
       {
-        "x": 190,
-        "y": 245
+        "x": 123,
+        "y": 321
       },
       {
-        "x": 260,
-        "y": 245
+        "x": 417,
+        "y": 116
       }
     ],
     "crates": [
@@ -5549,12 +5782,12 @@ export const LEVELS = [
     "veggies": [
       {
         "type": "onion",
-        "x": 175,
+        "x": 167,
         "y": 460
       },
       {
         "type": "tomato",
-        "x": 275,
+        "x": 283,
         "y": 459
       }
     ],
@@ -5564,24 +5797,35 @@ export const LEVELS = [
         "y": 335
       }
     ],
+    "hintMaterial": "bounce",
     "hint": [
       {
-        "x": 195,
-        "y": 240
+        "x": 179,
+        "y": 176
       },
       {
-        "x": 255,
-        "y": 240
+        "x": 208,
+        "y": 124
+      },
+      {
+        "x": 272,
+        "y": 130
+      },
+      {
+        "x": 322,
+        "y": 165
       }
     ],
     "movingPlatforms": [
       {
         "x": 225,
         "y": 495,
-        "w": 145,
+        "w": 190,
         "h": 22,
         "rangeX": 88,
-        "speed": 1.45
+        "speed": 1.45,
+        "lip": true,
+        "dividers": [-28, 28]
       }
     ],
     "pots": [
@@ -5614,6 +5858,18 @@ export const LEVELS = [
     "star2": 98,
     "platforms": [
       {
+        "x": 141,
+        "y": 578,
+        "w": 12,
+        "h": 30
+      },
+      {
+        "x": 309,
+        "y": 578,
+        "w": 12,
+        "h": 30
+      },
+      {
         "x": 225,
         "y": 665,
         "w": 370,
@@ -5626,7 +5882,8 @@ export const LEVELS = [
         "w": 115,
         "h": 22,
         "angle": 15,
-        "style": "grill"
+        "style": "grill",
+        "lip": true
       },
       {
         "x": 330,
@@ -5634,7 +5891,8 @@ export const LEVELS = [
         "w": 115,
         "h": 22,
         "angle": -15,
-        "style": "grill"
+        "style": "grill",
+        "lip": true
       }
     ],
     "veggies": [
@@ -5650,7 +5908,7 @@ export const LEVELS = [
       },
       {
         "type": "tomato",
-        "x": 145,
+        "x": 172,
         "y": 627
       },
       {
@@ -5660,7 +5918,7 @@ export const LEVELS = [
       },
       {
         "type": "chili",
-        "x": 305,
+        "x": 278,
         "y": 630
       }
     ],
@@ -5678,22 +5936,15 @@ export const LEVELS = [
         "y": 515
       }
     ],
+    "hintMaterial": "bounce",
     "hint": [
       {
-        "x": 185,
-        "y": 230
+        "x": 145,
+        "y": 252
       },
       {
-        "x": 265,
-        "y": 230
-      },
-      {
-        "x": 95,
-        "y": 275
-      },
-      {
-        "x": 355,
-        "y": 275
+        "x": 227,
+        "y": 200
       }
     ],
     "seesaws": [
@@ -5780,12 +6031,20 @@ export const LEVELS = [
     ],
     "hint": [
       {
-        "x": 170,
-        "y": 235
+        "x": 125,
+        "y": 386
       },
       {
-        "x": 280,
-        "y": 235
+        "x": 104,
+        "y": 199
+      },
+      {
+        "x": 321,
+        "y": 230
+      },
+      {
+        "x": 324,
+        "y": 437
       }
     ]
   },
@@ -5803,7 +6062,8 @@ export const LEVELS = [
         "w": 135,
         "h": 22,
         "angle": 16,
-        "style": "wood"
+        "style": "wood",
+        "lip": true
       },
       {
         "x": 330,
@@ -5811,7 +6071,8 @@ export const LEVELS = [
         "w": 135,
         "h": 22,
         "angle": -16,
-        "style": "wood"
+        "style": "wood",
+        "lip": true
       },
       {
         "x": 225,
@@ -5849,22 +6110,15 @@ export const LEVELS = [
         "y": 335
       }
     ],
+    "hintMaterial": "bounce",
     "hint": [
       {
-        "x": 75,
-        "y": 245
+        "x": 47,
+        "y": 140
       },
       {
-        "x": 145,
-        "y": 245
-      },
-      {
-        "x": 305,
-        "y": 245
-      },
-      {
-        "x": 375,
-        "y": 245
+        "x": 370,
+        "y": 210
       }
     ]
   },
@@ -5937,6 +6191,12 @@ export const LEVELS = [
     "star2": 86,
     "platforms": [
       {
+        "x": 118,
+        "y": 566,
+        "w": 12,
+        "h": 36
+      },
+      {
         "x": 225,
         "y": 665,
         "w": 350,
@@ -5967,14 +6227,23 @@ export const LEVELS = [
         "y": 335
       }
     ],
+    "hintMaterial": "bounce",
     "hint": [
       {
-        "x": 115,
-        "y": 255
+        "x": 171,
+        "y": 311
       },
       {
-        "x": 185,
-        "y": 255
+        "x": 161,
+        "y": 214
+      },
+      {
+        "x": 369,
+        "y": 202
+      },
+      {
+        "x": 333,
+        "y": 228
       }
     ],
     "seesaws": [
@@ -6031,14 +6300,15 @@ export const LEVELS = [
         "y": 335
       }
     ],
+    "hintMaterial": "anvil",
     "hint": [
       {
-        "x": 155,
-        "y": 245
+        "x": 112,
+        "y": 203
       },
       {
-        "x": 295,
-        "y": 245
+        "x": 287,
+        "y": 117
       }
     ],
     "jellies": [
@@ -6120,22 +6390,23 @@ export const LEVELS = [
         "y": 380
       }
     ],
+    "hintMaterial": "bounce",
     "hint": [
       {
+        "x": 103,
+        "y": 267
+      },
+      {
         "x": 68,
-        "y": 250
+        "y": 128
       },
       {
-        "x": 122,
-        "y": 250
+        "x": 337,
+        "y": 122
       },
       {
-        "x": 328,
-        "y": 250
-      },
-      {
-        "x": 382,
-        "y": 250
+        "x": 379,
+        "y": 321
       }
     ],
     "eggs": [
@@ -6191,12 +6462,12 @@ export const LEVELS = [
     ],
     "hint": [
       {
-        "x": 190,
-        "y": 245
+        "x": 123,
+        "y": 321
       },
       {
-        "x": 260,
-        "y": 245
+        "x": 417,
+        "y": 116
       }
     ],
     "crates": [
@@ -6287,12 +6558,12 @@ export const LEVELS = [
     "veggies": [
       {
         "type": "chili",
-        "x": 175,
+        "x": 167,
         "y": 462
       },
       {
         "type": "onion",
-        "x": 275,
+        "x": 283,
         "y": 460
       }
     ],
@@ -6302,24 +6573,35 @@ export const LEVELS = [
         "y": 335
       }
     ],
+    "hintMaterial": "bounce",
     "hint": [
       {
-        "x": 195,
-        "y": 240
+        "x": 179,
+        "y": 176
       },
       {
-        "x": 255,
-        "y": 240
+        "x": 208,
+        "y": 124
+      },
+      {
+        "x": 272,
+        "y": 130
+      },
+      {
+        "x": 322,
+        "y": 165
       }
     ],
     "movingPlatforms": [
       {
         "x": 225,
         "y": 495,
-        "w": 145,
+        "w": 190,
         "h": 22,
         "rangeX": 88,
-        "speed": 1.51
+        "speed": 1.51,
+        "lip": true,
+        "dividers": [-28, 28]
       }
     ],
     "pots": [
@@ -6352,6 +6634,18 @@ export const LEVELS = [
     "star2": 98,
     "platforms": [
       {
+        "x": 141,
+        "y": 578,
+        "w": 12,
+        "h": 30
+      },
+      {
+        "x": 309,
+        "y": 578,
+        "w": 12,
+        "h": 30
+      },
+      {
         "x": 225,
         "y": 665,
         "w": 370,
@@ -6364,7 +6658,8 @@ export const LEVELS = [
         "w": 115,
         "h": 22,
         "angle": 15,
-        "style": "wood"
+        "style": "wood",
+        "lip": true
       },
       {
         "x": 330,
@@ -6372,7 +6667,8 @@ export const LEVELS = [
         "w": 115,
         "h": 22,
         "angle": -15,
-        "style": "wood"
+        "style": "wood",
+        "lip": true
       }
     ],
     "veggies": [
@@ -6388,7 +6684,7 @@ export const LEVELS = [
       },
       {
         "type": "onion",
-        "x": 145,
+        "x": 172,
         "y": 628
       },
       {
@@ -6398,7 +6694,7 @@ export const LEVELS = [
       },
       {
         "type": "tomato",
-        "x": 305,
+        "x": 278,
         "y": 627
       }
     ],
@@ -6416,22 +6712,15 @@ export const LEVELS = [
         "y": 515
       }
     ],
+    "hintMaterial": "bounce",
     "hint": [
       {
-        "x": 185,
-        "y": 230
+        "x": 145,
+        "y": 252
       },
       {
-        "x": 265,
-        "y": 230
-      },
-      {
-        "x": 95,
-        "y": 275
-      },
-      {
-        "x": 355,
-        "y": 275
+        "x": 227,
+        "y": 200
       }
     ],
     "seesaws": [
@@ -6518,12 +6807,20 @@ export const LEVELS = [
     ],
     "hint": [
       {
-        "x": 170,
-        "y": 235
+        "x": 125,
+        "y": 386
       },
       {
-        "x": 280,
-        "y": 235
+        "x": 104,
+        "y": 199
+      },
+      {
+        "x": 321,
+        "y": 230
+      },
+      {
+        "x": 324,
+        "y": 437
       }
     ]
   },
@@ -6541,7 +6838,8 @@ export const LEVELS = [
         "w": 135,
         "h": 22,
         "angle": 16,
-        "style": "wood"
+        "style": "wood",
+        "lip": true
       },
       {
         "x": 330,
@@ -6549,7 +6847,8 @@ export const LEVELS = [
         "w": 135,
         "h": 22,
         "angle": -16,
-        "style": "wood"
+        "style": "wood",
+        "lip": true
       },
       {
         "x": 225,
@@ -6587,22 +6886,15 @@ export const LEVELS = [
         "y": 335
       }
     ],
+    "hintMaterial": "bounce",
     "hint": [
       {
-        "x": 75,
-        "y": 245
+        "x": 47,
+        "y": 140
       },
       {
-        "x": 145,
-        "y": 245
-      },
-      {
-        "x": 305,
-        "y": 245
-      },
-      {
-        "x": 375,
-        "y": 245
+        "x": 370,
+        "y": 210
       }
     ]
   },
@@ -6675,6 +6967,12 @@ export const LEVELS = [
     "star2": 86,
     "platforms": [
       {
+        "x": 118,
+        "y": 566,
+        "w": 12,
+        "h": 36
+      },
+      {
         "x": 225,
         "y": 665,
         "w": 350,
@@ -6705,14 +7003,23 @@ export const LEVELS = [
         "y": 335
       }
     ],
+    "hintMaterial": "bounce",
     "hint": [
       {
-        "x": 115,
-        "y": 255
+        "x": 171,
+        "y": 311
       },
       {
-        "x": 185,
-        "y": 255
+        "x": 161,
+        "y": 214
+      },
+      {
+        "x": 369,
+        "y": 202
+      },
+      {
+        "x": 333,
+        "y": 228
       }
     ],
     "seesaws": [
@@ -6769,14 +7076,15 @@ export const LEVELS = [
         "y": 335
       }
     ],
+    "hintMaterial": "anvil",
     "hint": [
       {
-        "x": 155,
-        "y": 245
+        "x": 112,
+        "y": 203
       },
       {
-        "x": 295,
-        "y": 245
+        "x": 287,
+        "y": 117
       }
     ],
     "jellies": [
@@ -6858,22 +7166,23 @@ export const LEVELS = [
         "y": 380
       }
     ],
+    "hintMaterial": "bounce",
     "hint": [
       {
+        "x": 103,
+        "y": 267
+      },
+      {
         "x": 68,
-        "y": 250
+        "y": 128
       },
       {
-        "x": 122,
-        "y": 250
+        "x": 337,
+        "y": 122
       },
       {
-        "x": 328,
-        "y": 250
-      },
-      {
-        "x": 382,
-        "y": 250
+        "x": 379,
+        "y": 321
       }
     ],
     "eggs": [
@@ -6929,12 +7238,12 @@ export const LEVELS = [
     ],
     "hint": [
       {
-        "x": 190,
-        "y": 245
+        "x": 123,
+        "y": 321
       },
       {
-        "x": 260,
-        "y": 245
+        "x": 417,
+        "y": 116
       }
     ],
     "crates": [
@@ -7025,12 +7334,12 @@ export const LEVELS = [
     "veggies": [
       {
         "type": "tomato",
-        "x": 175,
+        "x": 167,
         "y": 459
       },
       {
         "type": "chili",
-        "x": 275,
+        "x": 283,
         "y": 462
       }
     ],
@@ -7040,24 +7349,35 @@ export const LEVELS = [
         "y": 335
       }
     ],
+    "hintMaterial": "bounce",
     "hint": [
       {
-        "x": 195,
-        "y": 240
+        "x": 179,
+        "y": 176
       },
       {
-        "x": 255,
-        "y": 240
+        "x": 208,
+        "y": 124
+      },
+      {
+        "x": 272,
+        "y": 130
+      },
+      {
+        "x": 322,
+        "y": 165
       }
     ],
     "movingPlatforms": [
       {
         "x": 225,
         "y": 495,
-        "w": 145,
+        "w": 190,
         "h": 22,
         "rangeX": 88,
-        "speed": 1.57
+        "speed": 1.57,
+        "lip": true,
+        "dividers": [-28, 28]
       }
     ],
     "pots": [
@@ -7090,6 +7410,18 @@ export const LEVELS = [
     "star2": 98,
     "platforms": [
       {
+        "x": 141,
+        "y": 578,
+        "w": 12,
+        "h": 30
+      },
+      {
+        "x": 309,
+        "y": 578,
+        "w": 12,
+        "h": 30
+      },
+      {
         "x": 225,
         "y": 665,
         "w": 370,
@@ -7102,7 +7434,8 @@ export const LEVELS = [
         "w": 115,
         "h": 22,
         "angle": 15,
-        "style": "wood"
+        "style": "wood",
+        "lip": true
       },
       {
         "x": 330,
@@ -7110,7 +7443,8 @@ export const LEVELS = [
         "w": 115,
         "h": 22,
         "angle": -15,
-        "style": "wood"
+        "style": "wood",
+        "lip": true
       }
     ],
     "veggies": [
@@ -7126,7 +7460,7 @@ export const LEVELS = [
       },
       {
         "type": "chili",
-        "x": 145,
+        "x": 172,
         "y": 630
       },
       {
@@ -7136,7 +7470,7 @@ export const LEVELS = [
       },
       {
         "type": "onion",
-        "x": 305,
+        "x": 278,
         "y": 628
       }
     ],
@@ -7154,22 +7488,15 @@ export const LEVELS = [
         "y": 515
       }
     ],
+    "hintMaterial": "bounce",
     "hint": [
       {
-        "x": 185,
-        "y": 230
+        "x": 145,
+        "y": 252
       },
       {
-        "x": 265,
-        "y": 230
-      },
-      {
-        "x": 95,
-        "y": 275
-      },
-      {
-        "x": 355,
-        "y": 275
+        "x": 227,
+        "y": 200
       }
     ],
     "seesaws": [
@@ -7256,12 +7583,20 @@ export const LEVELS = [
     ],
     "hint": [
       {
-        "x": 170,
-        "y": 235
+        "x": 125,
+        "y": 386
       },
       {
-        "x": 280,
-        "y": 235
+        "x": 104,
+        "y": 199
+      },
+      {
+        "x": 321,
+        "y": 230
+      },
+      {
+        "x": 324,
+        "y": 437
       }
     ]
   },
@@ -7279,7 +7614,8 @@ export const LEVELS = [
         "w": 135,
         "h": 22,
         "angle": 16,
-        "style": "marble"
+        "style": "marble",
+        "lip": true
       },
       {
         "x": 330,
@@ -7287,7 +7623,8 @@ export const LEVELS = [
         "w": 135,
         "h": 22,
         "angle": -16,
-        "style": "marble"
+        "style": "marble",
+        "lip": true
       },
       {
         "x": 225,
@@ -7325,22 +7662,15 @@ export const LEVELS = [
         "y": 335
       }
     ],
+    "hintMaterial": "bounce",
     "hint": [
       {
-        "x": 75,
-        "y": 245
+        "x": 47,
+        "y": 140
       },
       {
-        "x": 145,
-        "y": 245
-      },
-      {
-        "x": 305,
-        "y": 245
-      },
-      {
-        "x": 375,
-        "y": 245
+        "x": 370,
+        "y": 210
       }
     ]
   },
@@ -7413,6 +7743,12 @@ export const LEVELS = [
     "star2": 86,
     "platforms": [
       {
+        "x": 118,
+        "y": 566,
+        "w": 12,
+        "h": 36
+      },
+      {
         "x": 225,
         "y": 665,
         "w": 350,
@@ -7443,14 +7779,23 @@ export const LEVELS = [
         "y": 335
       }
     ],
+    "hintMaterial": "bounce",
     "hint": [
       {
-        "x": 115,
-        "y": 255
+        "x": 171,
+        "y": 311
       },
       {
-        "x": 185,
-        "y": 255
+        "x": 161,
+        "y": 214
+      },
+      {
+        "x": 369,
+        "y": 202
+      },
+      {
+        "x": 333,
+        "y": 228
       }
     ],
     "seesaws": [
@@ -7507,14 +7852,15 @@ export const LEVELS = [
         "y": 335
       }
     ],
+    "hintMaterial": "anvil",
     "hint": [
       {
-        "x": 155,
-        "y": 245
+        "x": 112,
+        "y": 203
       },
       {
-        "x": 295,
-        "y": 245
+        "x": 287,
+        "y": 117
       }
     ],
     "jellies": [
@@ -7596,22 +7942,23 @@ export const LEVELS = [
         "y": 380
       }
     ],
+    "hintMaterial": "bounce",
     "hint": [
       {
+        "x": 103,
+        "y": 267
+      },
+      {
         "x": 68,
-        "y": 250
+        "y": 128
       },
       {
-        "x": 122,
-        "y": 250
+        "x": 337,
+        "y": 122
       },
       {
-        "x": 328,
-        "y": 250
-      },
-      {
-        "x": 382,
-        "y": 250
+        "x": 379,
+        "y": 321
       }
     ],
     "eggs": [
@@ -7667,12 +8014,12 @@ export const LEVELS = [
     ],
     "hint": [
       {
-        "x": 190,
-        "y": 245
+        "x": 123,
+        "y": 321
       },
       {
-        "x": 260,
-        "y": 245
+        "x": 417,
+        "y": 116
       }
     ],
     "crates": [
@@ -7763,12 +8110,12 @@ export const LEVELS = [
     "veggies": [
       {
         "type": "onion",
-        "x": 175,
+        "x": 167,
         "y": 460
       },
       {
         "type": "tomato",
-        "x": 275,
+        "x": 283,
         "y": 459
       }
     ],
@@ -7778,24 +8125,35 @@ export const LEVELS = [
         "y": 335
       }
     ],
+    "hintMaterial": "bounce",
     "hint": [
       {
-        "x": 195,
-        "y": 240
+        "x": 179,
+        "y": 176
       },
       {
-        "x": 255,
-        "y": 240
+        "x": 208,
+        "y": 124
+      },
+      {
+        "x": 272,
+        "y": 130
+      },
+      {
+        "x": 322,
+        "y": 165
       }
     ],
     "movingPlatforms": [
       {
         "x": 225,
         "y": 495,
-        "w": 145,
+        "w": 190,
         "h": 22,
         "rangeX": 88,
-        "speed": 1.63
+        "speed": 1.63,
+        "lip": true,
+        "dividers": [-28, 28]
       }
     ],
     "pots": [
@@ -7828,6 +8186,18 @@ export const LEVELS = [
     "star2": 98,
     "platforms": [
       {
+        "x": 141,
+        "y": 578,
+        "w": 12,
+        "h": 30
+      },
+      {
+        "x": 309,
+        "y": 578,
+        "w": 12,
+        "h": 30
+      },
+      {
         "x": 225,
         "y": 665,
         "w": 370,
@@ -7840,7 +8210,8 @@ export const LEVELS = [
         "w": 115,
         "h": 22,
         "angle": 15,
-        "style": "marble"
+        "style": "marble",
+        "lip": true
       },
       {
         "x": 330,
@@ -7848,7 +8219,8 @@ export const LEVELS = [
         "w": 115,
         "h": 22,
         "angle": -15,
-        "style": "marble"
+        "style": "marble",
+        "lip": true
       }
     ],
     "veggies": [
@@ -7864,7 +8236,7 @@ export const LEVELS = [
       },
       {
         "type": "tomato",
-        "x": 145,
+        "x": 172,
         "y": 627
       },
       {
@@ -7874,7 +8246,7 @@ export const LEVELS = [
       },
       {
         "type": "chili",
-        "x": 305,
+        "x": 278,
         "y": 630
       }
     ],
@@ -7892,22 +8264,15 @@ export const LEVELS = [
         "y": 515
       }
     ],
+    "hintMaterial": "bounce",
     "hint": [
       {
-        "x": 185,
-        "y": 230
+        "x": 145,
+        "y": 252
       },
       {
-        "x": 265,
-        "y": 230
-      },
-      {
-        "x": 95,
-        "y": 275
-      },
-      {
-        "x": 355,
-        "y": 275
+        "x": 227,
+        "y": 200
       }
     ],
     "seesaws": [
@@ -7994,12 +8359,20 @@ export const LEVELS = [
     ],
     "hint": [
       {
-        "x": 170,
-        "y": 235
+        "x": 125,
+        "y": 386
       },
       {
-        "x": 280,
-        "y": 235
+        "x": 104,
+        "y": 199
+      },
+      {
+        "x": 321,
+        "y": 230
+      },
+      {
+        "x": 324,
+        "y": 437
       }
     ]
   },
@@ -8017,7 +8390,8 @@ export const LEVELS = [
         "w": 135,
         "h": 22,
         "angle": 16,
-        "style": "wood"
+        "style": "wood",
+        "lip": true
       },
       {
         "x": 330,
@@ -8025,7 +8399,8 @@ export const LEVELS = [
         "w": 135,
         "h": 22,
         "angle": -16,
-        "style": "wood"
+        "style": "wood",
+        "lip": true
       },
       {
         "x": 225,
@@ -8063,22 +8438,15 @@ export const LEVELS = [
         "y": 335
       }
     ],
+    "hintMaterial": "bounce",
     "hint": [
       {
-        "x": 75,
-        "y": 245
+        "x": 47,
+        "y": 140
       },
       {
-        "x": 145,
-        "y": 245
-      },
-      {
-        "x": 305,
-        "y": 245
-      },
-      {
-        "x": 375,
-        "y": 245
+        "x": 370,
+        "y": 210
       }
     ]
   },
@@ -8151,6 +8519,12 @@ export const LEVELS = [
     "star2": 86,
     "platforms": [
       {
+        "x": 118,
+        "y": 566,
+        "w": 12,
+        "h": 36
+      },
+      {
         "x": 225,
         "y": 665,
         "w": 350,
@@ -8181,14 +8555,23 @@ export const LEVELS = [
         "y": 335
       }
     ],
+    "hintMaterial": "bounce",
     "hint": [
       {
-        "x": 115,
-        "y": 255
+        "x": 171,
+        "y": 311
       },
       {
-        "x": 185,
-        "y": 255
+        "x": 161,
+        "y": 214
+      },
+      {
+        "x": 369,
+        "y": 202
+      },
+      {
+        "x": 333,
+        "y": 228
       }
     ],
     "seesaws": [
@@ -8245,14 +8628,15 @@ export const LEVELS = [
         "y": 335
       }
     ],
+    "hintMaterial": "anvil",
     "hint": [
       {
-        "x": 155,
-        "y": 245
+        "x": 112,
+        "y": 203
       },
       {
-        "x": 295,
-        "y": 245
+        "x": 287,
+        "y": 117
       }
     ],
     "jellies": [
@@ -8334,22 +8718,23 @@ export const LEVELS = [
         "y": 380
       }
     ],
+    "hintMaterial": "bounce",
     "hint": [
       {
+        "x": 103,
+        "y": 267
+      },
+      {
         "x": 68,
-        "y": 250
+        "y": 128
       },
       {
-        "x": 122,
-        "y": 250
+        "x": 337,
+        "y": 122
       },
       {
-        "x": 328,
-        "y": 250
-      },
-      {
-        "x": 382,
-        "y": 250
+        "x": 379,
+        "y": 321
       }
     ],
     "eggs": [
@@ -8405,12 +8790,12 @@ export const LEVELS = [
     ],
     "hint": [
       {
-        "x": 190,
-        "y": 245
+        "x": 123,
+        "y": 321
       },
       {
-        "x": 260,
-        "y": 245
+        "x": 417,
+        "y": 116
       }
     ],
     "crates": [
@@ -8501,12 +8886,12 @@ export const LEVELS = [
     "veggies": [
       {
         "type": "chili",
-        "x": 175,
+        "x": 167,
         "y": 462
       },
       {
         "type": "onion",
-        "x": 275,
+        "x": 283,
         "y": 460
       }
     ],
@@ -8516,24 +8901,35 @@ export const LEVELS = [
         "y": 335
       }
     ],
+    "hintMaterial": "bounce",
     "hint": [
       {
-        "x": 195,
-        "y": 240
+        "x": 179,
+        "y": 176
       },
       {
-        "x": 255,
-        "y": 240
+        "x": 208,
+        "y": 124
+      },
+      {
+        "x": 272,
+        "y": 130
+      },
+      {
+        "x": 322,
+        "y": 165
       }
     ],
     "movingPlatforms": [
       {
         "x": 225,
         "y": 495,
-        "w": 145,
+        "w": 190,
         "h": 22,
         "rangeX": 88,
-        "speed": 1.69
+        "speed": 1.69,
+        "lip": true,
+        "dividers": [-28, 28]
       }
     ],
     "pots": [
@@ -8566,6 +8962,18 @@ export const LEVELS = [
     "star2": 98,
     "platforms": [
       {
+        "x": 141,
+        "y": 578,
+        "w": 12,
+        "h": 30
+      },
+      {
+        "x": 309,
+        "y": 578,
+        "w": 12,
+        "h": 30
+      },
+      {
         "x": 225,
         "y": 665,
         "w": 370,
@@ -8578,7 +8986,8 @@ export const LEVELS = [
         "w": 115,
         "h": 22,
         "angle": 15,
-        "style": "wood"
+        "style": "wood",
+        "lip": true
       },
       {
         "x": 330,
@@ -8586,7 +8995,8 @@ export const LEVELS = [
         "w": 115,
         "h": 22,
         "angle": -15,
-        "style": "wood"
+        "style": "wood",
+        "lip": true
       }
     ],
     "veggies": [
@@ -8602,7 +9012,7 @@ export const LEVELS = [
       },
       {
         "type": "onion",
-        "x": 145,
+        "x": 172,
         "y": 628
       },
       {
@@ -8612,7 +9022,7 @@ export const LEVELS = [
       },
       {
         "type": "tomato",
-        "x": 305,
+        "x": 278,
         "y": 627
       }
     ],
@@ -8630,22 +9040,15 @@ export const LEVELS = [
         "y": 515
       }
     ],
+    "hintMaterial": "bounce",
     "hint": [
       {
-        "x": 185,
-        "y": 230
+        "x": 145,
+        "y": 252
       },
       {
-        "x": 265,
-        "y": 230
-      },
-      {
-        "x": 95,
-        "y": 275
-      },
-      {
-        "x": 355,
-        "y": 275
+        "x": 227,
+        "y": 200
       }
     ],
     "seesaws": [
@@ -8732,12 +9135,20 @@ export const LEVELS = [
     ],
     "hint": [
       {
-        "x": 170,
-        "y": 235
+        "x": 125,
+        "y": 386
       },
       {
-        "x": 280,
-        "y": 235
+        "x": 104,
+        "y": 199
+      },
+      {
+        "x": 321,
+        "y": 230
+      },
+      {
+        "x": 324,
+        "y": 437
       }
     ]
   },
@@ -8755,7 +9166,8 @@ export const LEVELS = [
         "w": 135,
         "h": 22,
         "angle": 16,
-        "style": "wood"
+        "style": "wood",
+        "lip": true
       },
       {
         "x": 330,
@@ -8763,7 +9175,8 @@ export const LEVELS = [
         "w": 135,
         "h": 22,
         "angle": -16,
-        "style": "wood"
+        "style": "wood",
+        "lip": true
       },
       {
         "x": 225,
@@ -8801,22 +9214,15 @@ export const LEVELS = [
         "y": 335
       }
     ],
+    "hintMaterial": "bounce",
     "hint": [
       {
-        "x": 75,
-        "y": 245
+        "x": 47,
+        "y": 140
       },
       {
-        "x": 145,
-        "y": 245
-      },
-      {
-        "x": 305,
-        "y": 245
-      },
-      {
-        "x": 375,
-        "y": 245
+        "x": 370,
+        "y": 210
       }
     ]
   },
@@ -8889,6 +9295,12 @@ export const LEVELS = [
     "star2": 86,
     "platforms": [
       {
+        "x": 118,
+        "y": 566,
+        "w": 12,
+        "h": 36
+      },
+      {
         "x": 225,
         "y": 665,
         "w": 350,
@@ -8919,14 +9331,23 @@ export const LEVELS = [
         "y": 335
       }
     ],
+    "hintMaterial": "bounce",
     "hint": [
       {
-        "x": 115,
-        "y": 255
+        "x": 171,
+        "y": 311
       },
       {
-        "x": 185,
-        "y": 255
+        "x": 161,
+        "y": 214
+      },
+      {
+        "x": 369,
+        "y": 202
+      },
+      {
+        "x": 333,
+        "y": 228
       }
     ],
     "seesaws": [
@@ -8983,14 +9404,15 @@ export const LEVELS = [
         "y": 335
       }
     ],
+    "hintMaterial": "anvil",
     "hint": [
       {
-        "x": 155,
-        "y": 245
+        "x": 112,
+        "y": 203
       },
       {
-        "x": 295,
-        "y": 245
+        "x": 287,
+        "y": 117
       }
     ],
     "jellies": [
@@ -9072,22 +9494,23 @@ export const LEVELS = [
         "y": 380
       }
     ],
+    "hintMaterial": "bounce",
     "hint": [
       {
+        "x": 103,
+        "y": 267
+      },
+      {
         "x": 68,
-        "y": 250
+        "y": 128
       },
       {
-        "x": 122,
-        "y": 250
+        "x": 337,
+        "y": 122
       },
       {
-        "x": 328,
-        "y": 250
-      },
-      {
-        "x": 382,
-        "y": 250
+        "x": 379,
+        "y": 321
       }
     ],
     "eggs": [
@@ -9143,12 +9566,12 @@ export const LEVELS = [
     ],
     "hint": [
       {
-        "x": 190,
-        "y": 245
+        "x": 123,
+        "y": 321
       },
       {
-        "x": 260,
-        "y": 245
+        "x": 417,
+        "y": 116
       }
     ],
     "crates": [
@@ -9239,12 +9662,12 @@ export const LEVELS = [
     "veggies": [
       {
         "type": "tomato",
-        "x": 175,
+        "x": 167,
         "y": 459
       },
       {
         "type": "chili",
-        "x": 275,
+        "x": 283,
         "y": 462
       }
     ],
@@ -9254,24 +9677,35 @@ export const LEVELS = [
         "y": 335
       }
     ],
+    "hintMaterial": "bounce",
     "hint": [
       {
-        "x": 195,
-        "y": 240
+        "x": 179,
+        "y": 176
       },
       {
-        "x": 255,
-        "y": 240
+        "x": 208,
+        "y": 124
+      },
+      {
+        "x": 272,
+        "y": 130
+      },
+      {
+        "x": 322,
+        "y": 165
       }
     ],
     "movingPlatforms": [
       {
         "x": 225,
         "y": 495,
-        "w": 145,
+        "w": 190,
         "h": 22,
         "rangeX": 88,
-        "speed": 1.75
+        "speed": 1.75,
+        "lip": true,
+        "dividers": [-28, 28]
       }
     ],
     "pots": [
@@ -9304,6 +9738,18 @@ export const LEVELS = [
     "star2": 98,
     "platforms": [
       {
+        "x": 141,
+        "y": 578,
+        "w": 12,
+        "h": 30
+      },
+      {
+        "x": 309,
+        "y": 578,
+        "w": 12,
+        "h": 30
+      },
+      {
         "x": 225,
         "y": 665,
         "w": 370,
@@ -9316,7 +9762,8 @@ export const LEVELS = [
         "w": 115,
         "h": 22,
         "angle": 15,
-        "style": "wood"
+        "style": "wood",
+        "lip": true
       },
       {
         "x": 330,
@@ -9324,7 +9771,8 @@ export const LEVELS = [
         "w": 115,
         "h": 22,
         "angle": -15,
-        "style": "wood"
+        "style": "wood",
+        "lip": true
       }
     ],
     "veggies": [
@@ -9340,7 +9788,7 @@ export const LEVELS = [
       },
       {
         "type": "chili",
-        "x": 145,
+        "x": 172,
         "y": 630
       },
       {
@@ -9350,7 +9798,7 @@ export const LEVELS = [
       },
       {
         "type": "onion",
-        "x": 305,
+        "x": 278,
         "y": 628
       }
     ],
@@ -9368,22 +9816,15 @@ export const LEVELS = [
         "y": 515
       }
     ],
+    "hintMaterial": "bounce",
     "hint": [
       {
-        "x": 185,
-        "y": 230
+        "x": 145,
+        "y": 252
       },
       {
-        "x": 265,
-        "y": 230
-      },
-      {
-        "x": 95,
-        "y": 275
-      },
-      {
-        "x": 355,
-        "y": 275
+        "x": 227,
+        "y": 200
       }
     ],
     "seesaws": [
@@ -9470,12 +9911,20 @@ export const LEVELS = [
     ],
     "hint": [
       {
-        "x": 170,
-        "y": 235
+        "x": 125,
+        "y": 386
       },
       {
-        "x": 280,
-        "y": 235
+        "x": 104,
+        "y": 199
+      },
+      {
+        "x": 321,
+        "y": 230
+      },
+      {
+        "x": 324,
+        "y": 437
       }
     ]
   },
@@ -9493,7 +9942,8 @@ export const LEVELS = [
         "w": 135,
         "h": 22,
         "angle": 16,
-        "style": "grill"
+        "style": "grill",
+        "lip": true
       },
       {
         "x": 330,
@@ -9501,7 +9951,8 @@ export const LEVELS = [
         "w": 135,
         "h": 22,
         "angle": -16,
-        "style": "grill"
+        "style": "grill",
+        "lip": true
       },
       {
         "x": 225,
@@ -9539,22 +9990,15 @@ export const LEVELS = [
         "y": 335
       }
     ],
+    "hintMaterial": "bounce",
     "hint": [
       {
-        "x": 75,
-        "y": 245
+        "x": 47,
+        "y": 140
       },
       {
-        "x": 145,
-        "y": 245
-      },
-      {
-        "x": 305,
-        "y": 245
-      },
-      {
-        "x": 375,
-        "y": 245
+        "x": 370,
+        "y": 210
       }
     ]
   },
@@ -9627,6 +10071,12 @@ export const LEVELS = [
     "star2": 86,
     "platforms": [
       {
+        "x": 118,
+        "y": 566,
+        "w": 12,
+        "h": 36
+      },
+      {
         "x": 225,
         "y": 665,
         "w": 350,
@@ -9657,14 +10107,23 @@ export const LEVELS = [
         "y": 335
       }
     ],
+    "hintMaterial": "bounce",
     "hint": [
       {
-        "x": 115,
-        "y": 255
+        "x": 171,
+        "y": 311
       },
       {
-        "x": 185,
-        "y": 255
+        "x": 161,
+        "y": 214
+      },
+      {
+        "x": 369,
+        "y": 202
+      },
+      {
+        "x": 333,
+        "y": 228
       }
     ],
     "seesaws": [
@@ -9721,14 +10180,15 @@ export const LEVELS = [
         "y": 335
       }
     ],
+    "hintMaterial": "anvil",
     "hint": [
       {
-        "x": 155,
-        "y": 245
+        "x": 112,
+        "y": 203
       },
       {
-        "x": 295,
-        "y": 245
+        "x": 287,
+        "y": 117
       }
     ],
     "jellies": [
@@ -9810,22 +10270,23 @@ export const LEVELS = [
         "y": 380
       }
     ],
+    "hintMaterial": "bounce",
     "hint": [
       {
+        "x": 103,
+        "y": 267
+      },
+      {
         "x": 68,
-        "y": 250
+        "y": 128
       },
       {
-        "x": 122,
-        "y": 250
+        "x": 337,
+        "y": 122
       },
       {
-        "x": 328,
-        "y": 250
-      },
-      {
-        "x": 382,
-        "y": 250
+        "x": 379,
+        "y": 321
       }
     ],
     "eggs": [
@@ -9881,12 +10342,12 @@ export const LEVELS = [
     ],
     "hint": [
       {
-        "x": 190,
-        "y": 245
+        "x": 123,
+        "y": 321
       },
       {
-        "x": 260,
-        "y": 245
+        "x": 417,
+        "y": 116
       }
     ],
     "crates": [
@@ -9977,12 +10438,12 @@ export const LEVELS = [
     "veggies": [
       {
         "type": "onion",
-        "x": 175,
+        "x": 167,
         "y": 460
       },
       {
         "type": "tomato",
-        "x": 275,
+        "x": 283,
         "y": 459
       }
     ],
@@ -9992,24 +10453,35 @@ export const LEVELS = [
         "y": 335
       }
     ],
+    "hintMaterial": "bounce",
     "hint": [
       {
-        "x": 195,
-        "y": 240
+        "x": 179,
+        "y": 176
       },
       {
-        "x": 255,
-        "y": 240
+        "x": 208,
+        "y": 124
+      },
+      {
+        "x": 272,
+        "y": 130
+      },
+      {
+        "x": 322,
+        "y": 165
       }
     ],
     "movingPlatforms": [
       {
         "x": 225,
         "y": 495,
-        "w": 145,
+        "w": 190,
         "h": 22,
         "rangeX": 88,
-        "speed": 1.81
+        "speed": 1.81,
+        "lip": true,
+        "dividers": [-28, 28]
       }
     ],
     "pots": [
@@ -10042,6 +10514,18 @@ export const LEVELS = [
     "star2": 98,
     "platforms": [
       {
+        "x": 141,
+        "y": 578,
+        "w": 12,
+        "h": 30
+      },
+      {
+        "x": 309,
+        "y": 578,
+        "w": 12,
+        "h": 30
+      },
+      {
         "x": 225,
         "y": 665,
         "w": 370,
@@ -10054,7 +10538,8 @@ export const LEVELS = [
         "w": 115,
         "h": 22,
         "angle": 15,
-        "style": "grill"
+        "style": "grill",
+        "lip": true
       },
       {
         "x": 330,
@@ -10062,7 +10547,8 @@ export const LEVELS = [
         "w": 115,
         "h": 22,
         "angle": -15,
-        "style": "grill"
+        "style": "grill",
+        "lip": true
       }
     ],
     "veggies": [
@@ -10078,7 +10564,7 @@ export const LEVELS = [
       },
       {
         "type": "tomato",
-        "x": 145,
+        "x": 172,
         "y": 627
       },
       {
@@ -10088,7 +10574,7 @@ export const LEVELS = [
       },
       {
         "type": "chili",
-        "x": 305,
+        "x": 278,
         "y": 630
       }
     ],
@@ -10106,22 +10592,15 @@ export const LEVELS = [
         "y": 515
       }
     ],
+    "hintMaterial": "bounce",
     "hint": [
       {
-        "x": 185,
-        "y": 230
+        "x": 145,
+        "y": 252
       },
       {
-        "x": 265,
-        "y": 230
-      },
-      {
-        "x": 95,
-        "y": 275
-      },
-      {
-        "x": 355,
-        "y": 275
+        "x": 227,
+        "y": 200
       }
     ],
     "seesaws": [
@@ -10208,12 +10687,20 @@ export const LEVELS = [
     ],
     "hint": [
       {
-        "x": 170,
-        "y": 235
+        "x": 125,
+        "y": 386
       },
       {
-        "x": 280,
-        "y": 235
+        "x": 104,
+        "y": 199
+      },
+      {
+        "x": 321,
+        "y": 230
+      },
+      {
+        "x": 324,
+        "y": 437
       }
     ]
   },
@@ -10231,7 +10718,8 @@ export const LEVELS = [
         "w": 135,
         "h": 22,
         "angle": 16,
-        "style": "wood"
+        "style": "wood",
+        "lip": true
       },
       {
         "x": 330,
@@ -10239,7 +10727,8 @@ export const LEVELS = [
         "w": 135,
         "h": 22,
         "angle": -16,
-        "style": "wood"
+        "style": "wood",
+        "lip": true
       },
       {
         "x": 225,
@@ -10277,22 +10766,15 @@ export const LEVELS = [
         "y": 335
       }
     ],
+    "hintMaterial": "bounce",
     "hint": [
       {
-        "x": 75,
-        "y": 245
+        "x": 47,
+        "y": 140
       },
       {
-        "x": 145,
-        "y": 245
-      },
-      {
-        "x": 305,
-        "y": 245
-      },
-      {
-        "x": 375,
-        "y": 245
+        "x": 370,
+        "y": 210
       }
     ]
   },
@@ -10365,6 +10847,12 @@ export const LEVELS = [
     "star2": 86,
     "platforms": [
       {
+        "x": 118,
+        "y": 566,
+        "w": 12,
+        "h": 36
+      },
+      {
         "x": 225,
         "y": 665,
         "w": 350,
@@ -10395,14 +10883,23 @@ export const LEVELS = [
         "y": 335
       }
     ],
+    "hintMaterial": "bounce",
     "hint": [
       {
-        "x": 115,
-        "y": 255
+        "x": 171,
+        "y": 311
       },
       {
-        "x": 185,
-        "y": 255
+        "x": 161,
+        "y": 214
+      },
+      {
+        "x": 369,
+        "y": 202
+      },
+      {
+        "x": 333,
+        "y": 228
       }
     ],
     "seesaws": [
@@ -10459,14 +10956,15 @@ export const LEVELS = [
         "y": 335
       }
     ],
+    "hintMaterial": "anvil",
     "hint": [
       {
-        "x": 155,
-        "y": 245
+        "x": 112,
+        "y": 203
       },
       {
-        "x": 295,
-        "y": 245
+        "x": 287,
+        "y": 117
       }
     ],
     "jellies": [
@@ -10548,22 +11046,23 @@ export const LEVELS = [
         "y": 380
       }
     ],
+    "hintMaterial": "bounce",
     "hint": [
       {
+        "x": 103,
+        "y": 267
+      },
+      {
         "x": 68,
-        "y": 250
+        "y": 128
       },
       {
-        "x": 122,
-        "y": 250
+        "x": 337,
+        "y": 122
       },
       {
-        "x": 328,
-        "y": 250
-      },
-      {
-        "x": 382,
-        "y": 250
+        "x": 379,
+        "y": 321
       }
     ],
     "eggs": [
@@ -10619,12 +11118,12 @@ export const LEVELS = [
     ],
     "hint": [
       {
-        "x": 190,
-        "y": 245
+        "x": 123,
+        "y": 321
       },
       {
-        "x": 260,
-        "y": 245
+        "x": 417,
+        "y": 116
       }
     ],
     "crates": [
@@ -10715,12 +11214,12 @@ export const LEVELS = [
     "veggies": [
       {
         "type": "chili",
-        "x": 175,
+        "x": 167,
         "y": 462
       },
       {
         "type": "onion",
-        "x": 275,
+        "x": 283,
         "y": 460
       }
     ],
@@ -10730,24 +11229,35 @@ export const LEVELS = [
         "y": 335
       }
     ],
+    "hintMaterial": "bounce",
     "hint": [
       {
-        "x": 195,
-        "y": 240
+        "x": 179,
+        "y": 176
       },
       {
-        "x": 255,
-        "y": 240
+        "x": 208,
+        "y": 124
+      },
+      {
+        "x": 272,
+        "y": 130
+      },
+      {
+        "x": 322,
+        "y": 165
       }
     ],
     "movingPlatforms": [
       {
         "x": 225,
         "y": 495,
-        "w": 145,
+        "w": 190,
         "h": 22,
         "rangeX": 88,
-        "speed": 1.87
+        "speed": 1.87,
+        "lip": true,
+        "dividers": [-28, 28]
       }
     ],
     "pots": [
@@ -10780,6 +11290,18 @@ export const LEVELS = [
     "star2": 98,
     "platforms": [
       {
+        "x": 141,
+        "y": 578,
+        "w": 12,
+        "h": 30
+      },
+      {
+        "x": 309,
+        "y": 578,
+        "w": 12,
+        "h": 30
+      },
+      {
         "x": 225,
         "y": 665,
         "w": 370,
@@ -10792,7 +11314,8 @@ export const LEVELS = [
         "w": 115,
         "h": 22,
         "angle": 15,
-        "style": "wood"
+        "style": "wood",
+        "lip": true
       },
       {
         "x": 330,
@@ -10800,7 +11323,8 @@ export const LEVELS = [
         "w": 115,
         "h": 22,
         "angle": -15,
-        "style": "wood"
+        "style": "wood",
+        "lip": true
       }
     ],
     "veggies": [
@@ -10816,7 +11340,7 @@ export const LEVELS = [
       },
       {
         "type": "onion",
-        "x": 145,
+        "x": 172,
         "y": 628
       },
       {
@@ -10826,7 +11350,7 @@ export const LEVELS = [
       },
       {
         "type": "tomato",
-        "x": 305,
+        "x": 278,
         "y": 627
       }
     ],
@@ -10844,22 +11368,15 @@ export const LEVELS = [
         "y": 515
       }
     ],
+    "hintMaterial": "bounce",
     "hint": [
       {
-        "x": 185,
-        "y": 230
+        "x": 145,
+        "y": 252
       },
       {
-        "x": 265,
-        "y": 230
-      },
-      {
-        "x": 95,
-        "y": 275
-      },
-      {
-        "x": 355,
-        "y": 275
+        "x": 227,
+        "y": 200
       }
     ],
     "seesaws": [
@@ -10946,12 +11463,20 @@ export const LEVELS = [
     ],
     "hint": [
       {
-        "x": 170,
-        "y": 235
+        "x": 125,
+        "y": 386
       },
       {
-        "x": 280,
-        "y": 235
+        "x": 104,
+        "y": 199
+      },
+      {
+        "x": 321,
+        "y": 230
+      },
+      {
+        "x": 324,
+        "y": 437
       }
     ]
   },
@@ -10969,7 +11494,8 @@ export const LEVELS = [
         "w": 135,
         "h": 22,
         "angle": 16,
-        "style": "marble"
+        "style": "marble",
+        "lip": true
       },
       {
         "x": 330,
@@ -10977,7 +11503,8 @@ export const LEVELS = [
         "w": 135,
         "h": 22,
         "angle": -16,
-        "style": "marble"
+        "style": "marble",
+        "lip": true
       },
       {
         "x": 225,
@@ -11015,22 +11542,15 @@ export const LEVELS = [
         "y": 335
       }
     ],
+    "hintMaterial": "bounce",
     "hint": [
       {
-        "x": 75,
-        "y": 245
+        "x": 47,
+        "y": 140
       },
       {
-        "x": 145,
-        "y": 245
-      },
-      {
-        "x": 305,
-        "y": 245
-      },
-      {
-        "x": 375,
-        "y": 245
+        "x": 370,
+        "y": 210
       }
     ]
   },
@@ -11103,6 +11623,12 @@ export const LEVELS = [
     "star2": 86,
     "platforms": [
       {
+        "x": 118,
+        "y": 566,
+        "w": 12,
+        "h": 36
+      },
+      {
         "x": 225,
         "y": 665,
         "w": 350,
@@ -11133,14 +11659,23 @@ export const LEVELS = [
         "y": 335
       }
     ],
+    "hintMaterial": "bounce",
     "hint": [
       {
-        "x": 115,
-        "y": 255
+        "x": 171,
+        "y": 311
       },
       {
-        "x": 185,
-        "y": 255
+        "x": 161,
+        "y": 214
+      },
+      {
+        "x": 369,
+        "y": 202
+      },
+      {
+        "x": 333,
+        "y": 228
       }
     ],
     "seesaws": [
@@ -11197,14 +11732,15 @@ export const LEVELS = [
         "y": 335
       }
     ],
+    "hintMaterial": "anvil",
     "hint": [
       {
-        "x": 155,
-        "y": 245
+        "x": 112,
+        "y": 203
       },
       {
-        "x": 295,
-        "y": 245
+        "x": 287,
+        "y": 117
       }
     ],
     "jellies": [
@@ -11286,22 +11822,23 @@ export const LEVELS = [
         "y": 380
       }
     ],
+    "hintMaterial": "bounce",
     "hint": [
       {
+        "x": 103,
+        "y": 267
+      },
+      {
         "x": 68,
-        "y": 250
+        "y": 128
       },
       {
-        "x": 122,
-        "y": 250
+        "x": 337,
+        "y": 122
       },
       {
-        "x": 328,
-        "y": 250
-      },
-      {
-        "x": 382,
-        "y": 250
+        "x": 379,
+        "y": 321
       }
     ],
     "eggs": [
@@ -11357,12 +11894,12 @@ export const LEVELS = [
     ],
     "hint": [
       {
-        "x": 190,
-        "y": 245
+        "x": 123,
+        "y": 321
       },
       {
-        "x": 260,
-        "y": 245
+        "x": 417,
+        "y": 116
       }
     ],
     "crates": [
@@ -11453,12 +11990,12 @@ export const LEVELS = [
     "veggies": [
       {
         "type": "tomato",
-        "x": 175,
+        "x": 167,
         "y": 459
       },
       {
         "type": "chili",
-        "x": 275,
+        "x": 283,
         "y": 462
       }
     ],
@@ -11468,24 +12005,35 @@ export const LEVELS = [
         "y": 335
       }
     ],
+    "hintMaterial": "bounce",
     "hint": [
       {
-        "x": 195,
-        "y": 240
+        "x": 179,
+        "y": 176
       },
       {
-        "x": 255,
-        "y": 240
+        "x": 208,
+        "y": 124
+      },
+      {
+        "x": 272,
+        "y": 130
+      },
+      {
+        "x": 322,
+        "y": 165
       }
     ],
     "movingPlatforms": [
       {
         "x": 225,
         "y": 495,
-        "w": 145,
+        "w": 190,
         "h": 22,
         "rangeX": 88,
-        "speed": 1.93
+        "speed": 1.93,
+        "lip": true,
+        "dividers": [-28, 28]
       }
     ],
     "pots": [
@@ -11518,6 +12066,18 @@ export const LEVELS = [
     "star2": 98,
     "platforms": [
       {
+        "x": 141,
+        "y": 578,
+        "w": 12,
+        "h": 30
+      },
+      {
+        "x": 309,
+        "y": 578,
+        "w": 12,
+        "h": 30
+      },
+      {
         "x": 225,
         "y": 665,
         "w": 370,
@@ -11530,7 +12090,8 @@ export const LEVELS = [
         "w": 115,
         "h": 22,
         "angle": 15,
-        "style": "marble"
+        "style": "marble",
+        "lip": true
       },
       {
         "x": 330,
@@ -11538,7 +12099,8 @@ export const LEVELS = [
         "w": 115,
         "h": 22,
         "angle": -15,
-        "style": "marble"
+        "style": "marble",
+        "lip": true
       }
     ],
     "veggies": [
@@ -11554,7 +12116,7 @@ export const LEVELS = [
       },
       {
         "type": "chili",
-        "x": 145,
+        "x": 172,
         "y": 630
       },
       {
@@ -11564,7 +12126,7 @@ export const LEVELS = [
       },
       {
         "type": "onion",
-        "x": 305,
+        "x": 278,
         "y": 628
       }
     ],
@@ -11582,22 +12144,15 @@ export const LEVELS = [
         "y": 515
       }
     ],
+    "hintMaterial": "bounce",
     "hint": [
       {
-        "x": 185,
-        "y": 230
+        "x": 145,
+        "y": 252
       },
       {
-        "x": 265,
-        "y": 230
-      },
-      {
-        "x": 95,
-        "y": 275
-      },
-      {
-        "x": 355,
-        "y": 275
+        "x": 227,
+        "y": 200
       }
     ],
     "seesaws": [
@@ -11684,12 +12239,20 @@ export const LEVELS = [
     ],
     "hint": [
       {
-        "x": 170,
-        "y": 235
+        "x": 125,
+        "y": 386
       },
       {
-        "x": 280,
-        "y": 235
+        "x": 104,
+        "y": 199
+      },
+      {
+        "x": 321,
+        "y": 230
+      },
+      {
+        "x": 324,
+        "y": 437
       }
     ]
   },
@@ -11707,7 +12270,8 @@ export const LEVELS = [
         "w": 135,
         "h": 22,
         "angle": 16,
-        "style": "grill"
+        "style": "grill",
+        "lip": true
       },
       {
         "x": 330,
@@ -11715,7 +12279,8 @@ export const LEVELS = [
         "w": 135,
         "h": 22,
         "angle": -16,
-        "style": "grill"
+        "style": "grill",
+        "lip": true
       },
       {
         "x": 225,
@@ -11753,22 +12318,15 @@ export const LEVELS = [
         "y": 335
       }
     ],
+    "hintMaterial": "bounce",
     "hint": [
       {
-        "x": 75,
-        "y": 245
+        "x": 47,
+        "y": 140
       },
       {
-        "x": 145,
-        "y": 245
-      },
-      {
-        "x": 305,
-        "y": 245
-      },
-      {
-        "x": 375,
-        "y": 245
+        "x": 370,
+        "y": 210
       }
     ]
   },
@@ -11841,6 +12399,12 @@ export const LEVELS = [
     "star2": 86,
     "platforms": [
       {
+        "x": 118,
+        "y": 566,
+        "w": 12,
+        "h": 36
+      },
+      {
         "x": 225,
         "y": 665,
         "w": 350,
@@ -11871,14 +12435,23 @@ export const LEVELS = [
         "y": 335
       }
     ],
+    "hintMaterial": "bounce",
     "hint": [
       {
-        "x": 115,
-        "y": 255
+        "x": 171,
+        "y": 311
       },
       {
-        "x": 185,
-        "y": 255
+        "x": 161,
+        "y": 214
+      },
+      {
+        "x": 369,
+        "y": 202
+      },
+      {
+        "x": 333,
+        "y": 228
       }
     ],
     "seesaws": [
@@ -11935,14 +12508,15 @@ export const LEVELS = [
         "y": 335
       }
     ],
+    "hintMaterial": "anvil",
     "hint": [
       {
-        "x": 155,
-        "y": 245
+        "x": 112,
+        "y": 203
       },
       {
-        "x": 295,
-        "y": 245
+        "x": 287,
+        "y": 117
       }
     ],
     "jellies": [
@@ -12024,22 +12598,23 @@ export const LEVELS = [
         "y": 380
       }
     ],
+    "hintMaterial": "bounce",
     "hint": [
       {
+        "x": 103,
+        "y": 267
+      },
+      {
         "x": 68,
-        "y": 250
+        "y": 128
       },
       {
-        "x": 122,
-        "y": 250
+        "x": 337,
+        "y": 122
       },
       {
-        "x": 328,
-        "y": 250
-      },
-      {
-        "x": 382,
-        "y": 250
+        "x": 379,
+        "y": 321
       }
     ],
     "eggs": [
@@ -12095,12 +12670,12 @@ export const LEVELS = [
     ],
     "hint": [
       {
-        "x": 190,
-        "y": 245
+        "x": 123,
+        "y": 321
       },
       {
-        "x": 260,
-        "y": 245
+        "x": 417,
+        "y": 116
       }
     ],
     "crates": [
@@ -12191,12 +12766,12 @@ export const LEVELS = [
     "veggies": [
       {
         "type": "onion",
-        "x": 175,
+        "x": 167,
         "y": 460
       },
       {
         "type": "tomato",
-        "x": 275,
+        "x": 283,
         "y": 459
       }
     ],
@@ -12206,24 +12781,35 @@ export const LEVELS = [
         "y": 335
       }
     ],
+    "hintMaterial": "bounce",
     "hint": [
       {
-        "x": 195,
-        "y": 240
+        "x": 179,
+        "y": 176
       },
       {
-        "x": 255,
-        "y": 240
+        "x": 208,
+        "y": 124
+      },
+      {
+        "x": 272,
+        "y": 130
+      },
+      {
+        "x": 322,
+        "y": 165
       }
     ],
     "movingPlatforms": [
       {
         "x": 225,
         "y": 495,
-        "w": 145,
+        "w": 190,
         "h": 22,
         "rangeX": 88,
-        "speed": 1.99
+        "speed": 1.99,
+        "lip": true,
+        "dividers": [-28, 28]
       }
     ],
     "pots": [
@@ -12256,6 +12842,18 @@ export const LEVELS = [
     "star2": 98,
     "platforms": [
       {
+        "x": 141,
+        "y": 578,
+        "w": 12,
+        "h": 30
+      },
+      {
+        "x": 309,
+        "y": 578,
+        "w": 12,
+        "h": 30
+      },
+      {
         "x": 225,
         "y": 665,
         "w": 370,
@@ -12268,7 +12866,8 @@ export const LEVELS = [
         "w": 115,
         "h": 22,
         "angle": 15,
-        "style": "grill"
+        "style": "grill",
+        "lip": true
       },
       {
         "x": 330,
@@ -12276,7 +12875,8 @@ export const LEVELS = [
         "w": 115,
         "h": 22,
         "angle": -15,
-        "style": "grill"
+        "style": "grill",
+        "lip": true
       }
     ],
     "veggies": [
@@ -12292,7 +12892,7 @@ export const LEVELS = [
       },
       {
         "type": "tomato",
-        "x": 145,
+        "x": 172,
         "y": 627
       },
       {
@@ -12302,7 +12902,7 @@ export const LEVELS = [
       },
       {
         "type": "chili",
-        "x": 305,
+        "x": 278,
         "y": 630
       }
     ],
@@ -12320,22 +12920,15 @@ export const LEVELS = [
         "y": 515
       }
     ],
+    "hintMaterial": "bounce",
     "hint": [
       {
-        "x": 185,
-        "y": 230
+        "x": 145,
+        "y": 252
       },
       {
-        "x": 265,
-        "y": 230
-      },
-      {
-        "x": 95,
-        "y": 275
-      },
-      {
-        "x": 355,
-        "y": 275
+        "x": 227,
+        "y": 200
       }
     ],
     "seesaws": [
@@ -12549,15 +13142,15 @@ const ARCHETYPES = {
         { type: ctx.t4, x: 330, y: 650 + dy - 13 - extRad(ctx.t4) - 1 },
       );
       L.coins = [{ x: 225, y: 345 + dy }];
-      L.hint = [{ x: 165, y: 235 + dy }, { x: 285, y: 235 + dy }];
+      L.hint = [{ x: 121, y: 364 + dy }, { x: 136, y: 174 + dy }, { x: 332, y: 174 + dy }, { x: 322, y: 364 + dy }];
     },
     // W1: Funnel Drop
     (L, ctx) => {
       L.name = 'Funnel Drop';
       const dy = ctx.dy;
       L.platforms.push(
-        { x: 120, y: 468 + dy, w: 138, h: 22, angle: 18, style: ctx.style },
-        { x: 330, y: 468 + dy, w: 138, h: 22, angle: -18, style: ctx.style },
+        { x: 120, y: 468 + dy, w: 138, h: 22, angle: 18, style: ctx.style, lip: true },
+        { x: 330, y: 468 + dy, w: 138, h: 22, angle: -18, style: ctx.style, lip: true },
         { x: 225, y: 652 + dy, w: 240, h: 26, style: ctx.style },
       );
       L.veggies.push(
@@ -12566,7 +13159,27 @@ const ARCHETYPES = {
         { type: ctx.t3, x: 225, y: 652 + dy - 13 - extRad(ctx.t3) - 1 },
       );
       L.coins = [{ x: 225, y: 500 + dy }];
-      L.hint = [{ x: 155, y: 245 + dy }, { x: 295, y: 245 + dy }];
+      L.hint = [
+        { x: 140.1, y: 170.7 + dy },
+        { x: 149.8, y: 172.6 + dy },
+        { x: 157.9, y: 178.1 + dy },
+        { x: 163.4, y: 186.2 + dy },
+        { x: 165.3, y: 195.9 + dy },
+        { x: 163.4, y: 205.5 + dy },
+        { x: 157.9, y: 213.7 + dy },
+        { x: 149.8, y: 219.1 + dy },
+        { x: 140.1, y: 221 + dy },
+        { x: 130.5, y: 219.1 + dy },
+        { x: 122.3, y: 213.7 + dy },
+        { x: 116.9, y: 205.5 + dy },
+        { x: 115, y: 195.9 + dy },
+        { x: 116.9, y: 186.2 + dy },
+        { x: 122.3, y: 178.1 + dy },
+        { x: 130.5, y: 172.6 + dy },
+        { x: 140.1, y: 170.7 + dy },
+      ];
+      L.hintMaterial = 'bounce';
+      L.hintType = 'circle';
     },
     // W2: Domino Bridge
     (L, ctx) => {
@@ -12583,14 +13196,14 @@ const ARCHETYPES = {
         { type: ctx.t3, x: 365, y: 635 + dy - 13 - extRad(ctx.t3) - 1 },
       );
       L.coins = [{ x: 165, y: 470 + dy }];
-      L.hint = [{ x: 95, y: 270 + dy }, { x: 195, y: 270 + dy }];
+      L.hint = [{ x: 170, y: 116 + dy }, { x: 428, y: 150 + dy }];
     },
     // W3: Soup Slam Dunk
     (L, ctx) => {
       L.name = 'Soup Dunk';
       const dy = ctx.dy;
       L.platforms.push(
-        { x: 135, y: 462 + dy, w: 175, h: 24, angle: 14, style: ctx.style },
+        { x: 135, y: 462 + dy, w: 175, h: 24, angle: 14, style: ctx.style, lip: true },
       );
       L.pots = [{ x: 325, y: 635 + dy, w: 112, h: 64 }];
       L.veggies.push(
@@ -12598,14 +13211,14 @@ const ARCHETYPES = {
         { type: ctx.t2, x: 165, y: 462 + dy - 12 - extRad(ctx.t2) - 6 },
       );
       L.coins = [{ x: 255, y: 505 + dy }, { x: 325, y: 540 + dy }];
-      L.hint = [{ x: 78, y: 255 + dy }, { x: 160, y: 310 + dy }];
+      L.hint = [{ x: 22, y: 336 + dy }, { x: 152, y: 156 + dy }];
     },
     // W4: Twin Ramp Slide
     (L, ctx) => {
       L.name = 'Slide Cascade';
       const dy = ctx.dy;
       L.platforms.push(
-        { x: 155, y: 430 + dy, w: 185, h: 22, angle: 16, style: ctx.style },
+        { x: 155, y: 430 + dy, w: 185, h: 22, angle: 16, style: ctx.style, lip: true },
         { x: 295, y: 545 + dy, w: 185, h: 22, angle: -16, style: ctx.style },
         { x: 195, y: 662 + dy, w: 220, h: 24, style: ctx.style },
       );
@@ -12615,7 +13228,8 @@ const ARCHETYPES = {
         { type: ctx.t3, x: 255, y: 662 + dy - 12 - extRad(ctx.t3) - 1 },
       );
       L.coins = [{ x: 265, y: 475 + dy }];
-      L.hint = [{ x: 105, y: 245 + dy }, { x: 195, y: 245 + dy }];
+      L.hint = [{ x: 196, y: 147 + dy }, { x: 268, y: 127 + dy }, { x: 311, y: 258 + dy }];
+      L.hintMaterial = 'bounce';
     },
     // W5: Twin Bomb Pop
     (L, ctx) => {
@@ -12632,7 +13246,7 @@ const ARCHETYPES = {
         { type: ctx.t3, x: 355, y: 642 + dy - 13 - extRad(ctx.t3) - 1 },
       );
       L.coins = [{ x: 225, y: 410 + dy }];
-      L.hint = [{ x: 140, y: 250 + dy }, { x: 210, y: 250 + dy }];
+      L.hint = [{ x: 201, y: 145 + dy }, { x: 321, y: 165 + dy }];
     },
   ],
   twist: [
@@ -12651,7 +13265,7 @@ const ARCHETYPES = {
         { type: ctx.t2, x: 352, y: 650 + dy - 13 - extRad(ctx.t2) - 1 },
       );
       L.coins = [{ x: 98, y: 380 + dy }, { x: 352, y: 380 + dy }];
-      L.hint = [{ x: 70, y: 245 + dy }, { x: 126, y: 245 + dy }, { x: 324, y: 245 + dy }, { x: 380, y: 245 + dy }];
+      L.hint = [{ x: 120, y: 327 + dy }, { x: 102, y: 155 + dy }, { x: 343, y: 173 + dy }, { x: 334, y: 322 + dy }];
     },
     // T1: Pinball Jelly Chamber
     (L, ctx) => {
@@ -12669,7 +13283,8 @@ const ARCHETYPES = {
         { type: ctx.t3, x: 225, y: 652 + dy - 13 - 46 - extRad(ctx.t3) - 2 },
       );
       L.coins = [{ x: 225, y: 360 + dy }];
-      L.hint = [{ x: 145, y: 240 + dy }, { x: 305, y: 240 + dy }];
+      L.hint = [{ x: 183, y: 156 + dy }, { x: 362, y: 150 + dy }];
+      L.hintMaterial = 'anvil';
     },
     // T2: Ricochet Bank Shot
     (L, ctx) => {
@@ -12687,7 +13302,7 @@ const ARCHETYPES = {
         { type: ctx.t2, x: 175, y: 645 + dy - 13 - extRad(ctx.t2) - 1 },
       );
       L.coins = [{ x: 290, y: 420 + dy }, { x: 145, y: 530 + dy }];
-      L.hint = [{ x: 300, y: 245 + dy }, { x: 365, y: 275 + dy }];
+      L.hint = [{ x: 91, y: 383 + dy }, { x: 104, y: 217 + dy }, { x: 161, y: 217 + dy }, { x: 170, y: 383 + dy }];
     },
     // T3: Split Elevator Timing
     (L, ctx) => {
@@ -12719,28 +13334,32 @@ const ARCHETYPES = {
         { type: ctx.t3, x: 348, y: 652 + dy - 13 - extRad(ctx.t3) - 1 },
       );
       L.coins = [{ x: 225, y: 395 + dy }];
-      L.hint = [{ x: 96, y: 255 + dy }, { x: 342, y: 255 + dy }];
+      L.hint = [{ x: 131, y: 242 + dy }, { x: 275, y: 290 + dy }, { x: 329, y: 316 + dy }];
+      L.hintMaterial = 'anvil';
     },
     // T5: Trapdoor Balance
     (L, ctx) => {
       L.name = 'Trapdoor';
       const dy = ctx.dy;
-      L.platforms.push({ x: 225, y: 662 + dy, w: 320, h: 24, style: ctx.style });
+      L.platforms.push(
+        { x: 225, y: 662 + dy, w: 320, h: 24, style: ctx.style },
+        { x: 122, y: 590 + dy, w: 12, h: 120, style: ctx.style }, // props up the heavier left side
+      );
       L.seesaws = [{ x: 225, y: 522 + dy, w: 230, h: 16 }];
       L.veggies.push(
-        { type: ctx.t1, x: 160, y: 522 + dy - 8 - extRad(ctx.t1) - 1 },
-        { type: ctx.t2, x: 290, y: 522 + dy - 8 - extRad(ctx.t2) - 1 },
+        { type: 'tomato', x: 160, y: 522 + dy - 8 - extRad('tomato') - 1 },
+        { type: 'chili', x: 290, y: 522 + dy - 8 - extRad('chili') - 1 },
         { type: ctx.t3, x: 225, y: 662 + dy - 12 - extRad(ctx.t3) - 1 },
       );
       L.coins = [{ x: 225, y: 365 + dy }];
-      L.hint = [{ x: 145, y: 245 + dy }, { x: 305, y: 245 + dy }];
+      L.hint = [{ x: 251, y: 195 + dy }, { x: 423, y: 183 + dy }];
     },
     // T6: Moving Pot Ferry
     (L, ctx) => {
       L.name = 'Ferry Drop';
       const dy = ctx.dy;
       L.movingPlatforms = [
-        { x: 225, y: 486 + dy, w: 148, h: 22, rangeX: 84, speed: ctx.speed * 0.92 },
+        { x: 225, y: 486 + dy, w: 148, h: 22, rangeX: 84, speed: ctx.speed * 0.92, lip: true },
       ];
       L.pots = [
         { x: 105, y: 655 + dy, w: 102, h: 58 },
@@ -12751,7 +13370,7 @@ const ARCHETYPES = {
         { type: ctx.t2, x: 265, y: 486 + dy - 11 - extRad(ctx.t2) - 1 },
       );
       L.coins = [{ x: 225, y: 600 + dy }];
-      L.hint = [{ x: 175, y: 240 + dy }, { x: 275, y: 240 + dy }];
+      L.hint = [{ x: 68, y: 151 + dy }, { x: 367, y: 158 + dy }];
     },
   ],
   chain: [
@@ -12772,13 +13391,18 @@ const ARCHETYPES = {
         { type: ctx.t4, x: 360, y: 655 + dy - 13 - extRad(ctx.t4) - 1 },
       );
       L.coins = [{ x: 225, y: 430 + dy }];
-      L.hint = [{ x: 190, y: 240 + dy }, { x: 260, y: 240 + dy }];
+      L.hint = [{ x: 89, y: 190 + dy }, { x: 98, y: 148 + dy }, { x: 346, y: 148 + dy }, { x: 356, y: 190 + dy }];
     },
     // C1: Twin Seesaw Catapult
     (L, ctx) => {
       L.name = 'Twin Catapult';
       const dy = ctx.dy;
-      L.platforms.push({ x: 225, y: 668 + dy, w: 330, h: 24, style: ctx.style });
+      L.platforms.push(
+        { x: 225, y: 668 + dy, w: 330, h: 24, style: ctx.style },
+        // Posts prop up the heavier side of each seesaw
+        { x: 208, y: 584.5 + dy, w: 12, h: 143, style: ctx.style },
+        { x: 378, y: 624.5 + dy, w: 12, h: 63, style: ctx.style },
+      );
       L.seesaws = [
         { x: 145, y: 505 + dy, w: 160, h: 16 },
         { x: 305, y: 585 + dy, w: 165, h: 16 },
@@ -12790,7 +13414,8 @@ const ARCHETYPES = {
         { type: ctx.t3, x: 225, y: 668 + dy - 12 - extRad(ctx.t3) - 1 },
       );
       L.coins = [{ x: 225, y: 360 + dy }];
-      L.hint = [{ x: 110, y: 240 + dy }, { x: 215, y: 240 + dy }];
+      L.hint = [{ x: 219, y: 220 + dy }, { x: 392, y: 116 + dy }];
+      L.hintMaterial = 'anvil';
     },
     // C2: Stacked Crate Pyramid
     (L, ctx) => {
@@ -12810,13 +13435,16 @@ const ARCHETYPES = {
         { type: ctx.t3, x: 345, y: 655 + dy - 13 - extRad(ctx.t3) - 1 },
       );
       L.coins = [{ x: 225, y: 380 + dy }];
-      L.hint = [{ x: 165, y: 240 + dy }, { x: 285, y: 240 + dy }];
+      L.hint = [{ x: 110, y: 193 + dy }, { x: 235, y: 223 + dy }, { x: 313, y: 311 + dy }];
     },
     // C3: Seesaw Bomb Launch
     (L, ctx) => {
       L.name = 'Bomb Launch';
       const dy = ctx.dy;
-      L.platforms.push({ x: 225, y: 665 + dy, w: 350, h: 24, style: ctx.style });
+      L.platforms.push(
+        { x: 225, y: 665 + dy, w: 350, h: 24, style: ctx.style },
+        { x: 118, y: 566 + dy, w: 12, h: 36, style: ctx.style }, // props up the bomb side
+      );
       L.seesaws = [{ x: 225, y: 540 + dy, w: 235, h: 16 }];
       L.bombs = [{ x: 148, y: 540 + dy - 8 - 22 }];
       L.veggies.push(
@@ -12825,7 +13453,8 @@ const ARCHETYPES = {
         { type: ctx.t3, x: 332, y: 665 + dy - 12 - extRad(ctx.t3) - 1 },
       );
       L.coins = [{ x: 225, y: 360 + dy }];
-      L.hint = [{ x: 115, y: 250 + dy }, { x: 185, y: 250 + dy }];
+      L.hint = [{ x: 149, y: 276 + dy }, { x: 173, y: 206 + dy }, { x: 198, y: 223 + dy }, { x: 199, y: 286 + dy }];
+      L.hintMaterial = 'anvil';
     },
     // C4: Triple Bomb Relay
     (L, ctx) => {
@@ -12850,18 +13479,18 @@ const ARCHETYPES = {
     (L, ctx) => {
       L.name = 'Moving Fuse';
       const dy = ctx.dy;
-      L.movingPlatforms = [{ x: 225, y: 495 + dy, w: 152, h: 22, rangeX: 84, speed: ctx.speed }];
+      L.movingPlatforms = [{ x: 225, y: 495 + dy, w: 190, h: 22, rangeX: 84, speed: ctx.speed, lip: true, dividers: [-28, 28] }];
       L.pots = [
         { x: 102, y: 660 + dy, w: 102, h: 58 },
         { x: 348, y: 660 + dy, w: 102, h: 58 },
       ];
       L.bombs = [{ x: 225, y: 495 + dy - 11 - 22 }];
       L.veggies.push(
-        { type: ctx.t1, x: 172, y: 495 + dy - 11 - extRad(ctx.t1) - 1 },
-        { type: ctx.t2, x: 278, y: 495 + dy - 11 - extRad(ctx.t2) - 1 },
+        { type: ctx.t1, x: 167, y: 495 + dy - 11 - extRad(ctx.t1) - 1 },
+        { type: ctx.t2, x: 283, y: 495 + dy - 11 - extRad(ctx.t2) - 1 },
       );
       L.coins = [{ x: 225, y: 345 + dy }];
-      L.hint = [{ x: 192, y: 235 + dy }, { x: 258, y: 235 + dy }];
+      L.hint = [{ x: 112, y: 202 + dy }, { x: 248, y: 166 + dy }, { x: 407, y: 120 + dy }];
     },
     // C6: Crate Fortress
     (L, ctx) => {
@@ -12883,7 +13512,8 @@ const ARCHETYPES = {
         { type: ctx.t4, x: 315, y: 658 + dy - 13 - 46 - extRad(ctx.t4) - 2 },
       );
       L.coins = [{ x: 225, y: 340 + dy }];
-      L.hint = [{ x: 190, y: 235 + dy }, { x: 260, y: 235 + dy }];
+      L.hint = [{ x: 112, y: 320 + dy }, { x: 127, y: 191 + dy }, { x: 211, y: 161 + dy }, { x: 212, y: 281 + dy }];
+      L.hintMaterial = 'anvil';
     },
   ],
   precision: [
@@ -12914,16 +13544,18 @@ const ARCHETYPES = {
         { x: 300, y: 530 + dy, w: 20, h: 190, style: ctx.style },
       );
       L.eggs = [
-        { x: 95, y: 655 + dy - 13 - 21 },
-        { x: 355, y: 655 + dy - 13 - 21 },
+        // Outside the bomb's blast radius
+        { x: 68, y: 655 + dy - 13 - 21 },
+        { x: 382, y: 655 + dy - 13 - 21 },
       ];
-      L.bombs = [{ x: 225, y: 655 + dy - 13 - 22 }];
+      L.bombs = [{ x: 268, y: 655 + dy - 13 - 22 }];
       L.veggies.push(
-        { type: ctx.t1, x: 225, y: 575 + dy },
-        { type: ctx.t2, x: 225, y: 515 + dy },
+        { type: ctx.t1, x: 161 + extRad(ctx.t1), y: 655 + dy - 13 - extRad(ctx.t1) - 1 },
+        { type: ctx.t2, x: 227, y: 589 + dy },
       );
       L.coins = [{ x: 225, y: 335 + dy }];
-      L.hint = [{ x: 195, y: 235 + dy }, { x: 255, y: 235 + dy }];
+      L.hint = [{ x: 212, y: 452 + dy }, { x: 216, y: 260 + dy }, { x: 268, y: 260 + dy }, { x: 276, y: 373 + dy }];
+      L.hintMaterial = 'anvil';
     },
     // P2: Ricochet Needle
     (L, ctx) => {
@@ -12942,7 +13574,8 @@ const ARCHETYPES = {
         { type: ctx.t2, x: 315, y: 668 + dy - 12 - extRad(ctx.t2) - 1 },
       );
       L.coins = [{ x: 225, y: 360 + dy }, { x: 225, y: 610 + dy }];
-      L.hint = [{ x: 165, y: 240 + dy }, { x: 285, y: 240 + dy }];
+      L.hint = [{ x: 172, y: 313 + dy }, { x: 164, y: 206 + dy }, { x: 309, y: 220 + dy }, { x: 296, y: 324 + dy }];
+      L.hintMaterial = 'bounce';
     },
     // P3: Hanging Seesaw Gate
     (L, ctx) => {
@@ -12961,7 +13594,7 @@ const ARCHETYPES = {
         { type: ctx.t3, x: 312, y: 662 + dy - 13 - extRad(ctx.t3) - 1 },
       );
       L.coins = [{ x: 225, y: 380 + dy }];
-      L.hint = [{ x: 195, y: 240 + dy }, { x: 360, y: 270 + dy }];
+      L.hint = [{ x: 121, y: 238 + dy }, { x: 123, y: 196 + dy }, { x: 329, y: 191 + dy }, { x: 348, y: 373 + dy }];
     },
   ],
   boss: [
@@ -12971,8 +13604,10 @@ const ARCHETYPES = {
       const dy = ctx.dy;
       L.platforms.push(
         { x: 225, y: 665 + dy, w: 370, h: 26, style: ctx.style },
-        { x: 120, y: 465 + dy, w: 118, h: 22, angle: 16, style: ctx.style },
-        { x: 330, y: 465 + dy, w: 118, h: 22, angle: -16, style: ctx.style },
+        { x: 120, y: 465 + dy, w: 118, h: 22, angle: 16, style: ctx.style, lip: true },
+        { x: 330, y: 465 + dy, w: 118, h: 22, angle: -16, style: ctx.style, lip: true },
+        { x: 141, y: 578 + dy, w: 12, h: 30, style: ctx.style },
+        { x: 309, y: 578 + dy, w: 12, h: 30, style: ctx.style },
       );
       L.seesaws = [{ x: 225, y: 555 + dy, w: 195, h: 16 }];
       L.bombs = [{ x: 225, y: 555 + dy - 8 - 22 }];
@@ -12983,12 +13618,31 @@ const ARCHETYPES = {
       L.veggies.push(
         { type: ctx.t1, x: 100, y: 465 + dy - 11 - extRad(ctx.t1) - 16 },
         { type: ctx.t2, x: 350, y: 465 + dy - 11 - extRad(ctx.t2) - 16 },
-        { type: ctx.t3, x: 145, y: 665 + dy - 13 - extRad(ctx.t3) - 1 },
+        { type: ctx.t3, x: 172, y: 665 + dy - 13 - extRad(ctx.t3) - 1 },
         { type: ctx.t4, x: 225, y: 665 + dy - 13 - extRad(ctx.t4) - 1 },
-        { type: ctx.t1, x: 305, y: 665 + dy - 13 - extRad(ctx.t1) - 1 },
+        { type: ctx.t1, x: 278, y: 665 + dy - 13 - extRad(ctx.t1) - 1 },
       );
       L.coins = [{ x: 225, y: 310 + dy }, { x: 140, y: 515 + dy }, { x: 310, y: 515 + dy }];
-      L.hint = [{ x: 185, y: 228 + dy }, { x: 265, y: 228 + dy }, { x: 95, y: 270 + dy }, { x: 355, y: 270 + dy }];
+      L.hint = [
+        { x: 191.5, y: 137.7 + dy },
+        { x: 201.2, y: 139.6 + dy },
+        { x: 209.4, y: 145.1 + dy },
+        { x: 214.9, y: 153.3 + dy },
+        { x: 216.8, y: 163 + dy },
+        { x: 214.9, y: 172.6 + dy },
+        { x: 209.4, y: 180.8 + dy },
+        { x: 201.2, y: 186.3 + dy },
+        { x: 191.5, y: 188.2 + dy },
+        { x: 181.8, y: 186.3 + dy },
+        { x: 173.6, y: 180.8 + dy },
+        { x: 168.1, y: 172.6 + dy },
+        { x: 166.2, y: 163 + dy },
+        { x: 168.1, y: 153.3 + dy },
+        { x: 173.6, y: 145.1 + dy },
+        { x: 181.8, y: 139.6 + dy },
+        { x: 191.5, y: 137.7 + dy },
+      ];
+      L.hintType = 'circle';
     },
     // B1: Double Pot Showdown
     (L, ctx) => {
@@ -12996,8 +13650,8 @@ const ARCHETYPES = {
       const dy = ctx.dy;
       L.platforms.push(
         { x: 225, y: 462 + dy, w: 185, h: 22, style: ctx.style },
-        { x: 112, y: 555 + dy, w: 112, h: 22, angle: 16, style: ctx.style },
-        { x: 338, y: 555 + dy, w: 112, h: 22, angle: -16, style: ctx.style },
+        { x: 112, y: 555 + dy, w: 112, h: 22, angle: 16, style: ctx.style, lip: true },
+        { x: 338, y: 555 + dy, w: 112, h: 22, angle: -16, style: ctx.style, lip: true },
       );
       L.pots = [
         { x: 105, y: 662 + dy, w: 102, h: 58 },
@@ -13011,7 +13665,7 @@ const ARCHETYPES = {
         { type: ctx.t4, x: 338, y: 555 + dy - 11 - extRad(ctx.t4) - 16 },
       );
       L.coins = [{ x: 225, y: 315 + dy }, { x: 105, y: 585 + dy }, { x: 345, y: 585 + dy }];
-      L.hint = [{ x: 190, y: 230 + dy }, { x: 260, y: 230 + dy }];
+      L.hint = [{ x: 67, y: 344 + dy }, { x: 157, y: 254 + dy }, { x: 199, y: 356 + dy }];
     },
     // B2: Pinball Citadel
     (L, ctx) => {
@@ -13036,18 +13690,19 @@ const ARCHETYPES = {
         { type: ctx.t2, x: 165, y: 665 + dy - 13 - 46 - extRad(ctx.t2) - 2 },
         { type: ctx.t3, x: 285, y: 665 + dy - 13 - 46 - extRad(ctx.t3) - 2 },
         { type: ctx.t4, x: 354, y: 665 + dy - 13 - extRad(ctx.t4) - 1 },
-        { type: ctx.t1, x: 225, y: 545 + dy },
+        { type: ctx.t1, x: 225, y: 665 + dy - 13 - 43 - extRad(ctx.t1) - 1 },
       );
       L.coins = [{ x: 225, y: 315 + dy }, { x: 110, y: 390 + dy }, { x: 340, y: 390 + dy }];
-      L.hint = [{ x: 160, y: 235 + dy }, { x: 290, y: 235 + dy }];
+      L.hint = [{ x: 245, y: 348 + dy }, { x: 235, y: 199 + dy }, { x: 275, y: 199 + dy }, { x: 281, y: 348 + dy }];
     },
     // B3: Sky Elevator Finale
     (L, ctx) => {
       L.name = 'Sky Finale!';
       const dy = ctx.dy;
+      const speed = Math.min(ctx.speed, 1.7); // faster lifts leave no reliable timing
       L.movingPlatforms = [
-        { x: 128, y: 478 + dy, w: 118, h: 22, rangeY: 64, speed: ctx.speed },
-        { x: 322, y: 478 + dy, w: 118, h: 22, rangeY: 64, speed: ctx.speed, phase: 3.14 },
+        { x: 128, y: 478 + dy, w: 118, h: 22, rangeY: 64, speed },
+        { x: 322, y: 478 + dy, w: 118, h: 22, rangeY: 64, speed, phase: 3.14 },
       ];
       L.platforms.push(
         { x: 225, y: 665 + dy, w: 340, h: 26, style: ctx.style },
@@ -13060,7 +13715,8 @@ const ARCHETYPES = {
         { type: ctx.t4, x: 322, y: 665 + dy - 13 - extRad(ctx.t4) - 1 },
       );
       L.coins = [{ x: 225, y: 300 + dy }, { x: 128, y: 375 + dy }, { x: 322, y: 375 + dy }];
-      L.hint = [{ x: 96, y: 228 + dy }, { x: 225, y: 255 + dy }, { x: 354, y: 228 + dy }];
+      L.hint = [{ x: 135, y: 251 + dy }, { x: 150, y: 228 + dy }, { x: 343, y: 245 + dy }, { x: 343, y: 247 + dy }];
+      L.hintMaterial = 'bounce';
     },
   ],
 };
@@ -13157,10 +13813,56 @@ EXTENDED_WORLD_DEFS.forEach((def, idxOffset) => {
   }
 });
 
+/**
+ * Expands `lip: true` into small raised edges that keep round veggies from
+ * rolling off: the low end of a ramp, or both ends of a moving tray.
+ * A tray's `dividers` add more edges at those offsets from its centre.
+ */
+const LIP_W = 10;
+const LIP_H = 22;
+const MAX_TRAY_SPEED = 115; // px per second
+function addLips(L) {
+  for (const p of [...(L.platforms || [])]) {
+    if (!p.lip) continue;
+    const a = (p.angle * Math.PI) / 180;
+    const along = Math.sign(p.angle) * (p.w / 2 - LIP_W / 2);
+    const up = p.h / 2 + LIP_H / 2 - 2;
+    L.platforms.push({
+      x: p.x + Math.cos(a) * along + Math.sin(a) * up,
+      y: p.y + Math.sin(a) * along - Math.cos(a) * up,
+      w: LIP_W,
+      h: LIP_H,
+      angle: p.angle,
+      style: p.style,
+    });
+  }
+  for (const mp of [...(L.movingPlatforms || [])]) {
+    if (!mp.lip) continue;
+    // Keep the edges slower than the impact that squashes a veggie
+    mp.speed = Math.min(mp.speed ?? 1.5, MAX_TRAY_SPEED / Math.max(1, mp.rangeX || 0));
+    const edge = mp.w / 2 - LIP_W / 2;
+    for (const offset of [-edge, ...(mp.dividers || []), edge]) {
+      L.movingPlatforms.push({
+        ...mp,
+        lip: false,
+        isLip: true,
+        x: mp.x + offset,
+        y: mp.y - mp.h / 2 - LIP_H / 2 + 2,
+        w: LIP_W,
+        h: LIP_H,
+      });
+    }
+  }
+}
+LEVELS.forEach(addLips);
+
+// Ink cost per pixel; keep in step with STROKE_MATERIALS in physics.js
+const HINT_INK_MULT = { steel: 1, anvil: 1.6, bounce: 0.8 };
+
 // Mark Boss levels across ALL 1000 levels & dynamically calibrate inkBudget/star3/star2 from hint length
 for (const L of LEVELS) {
   L.isBoss = L.id % 10 === 0;
-  const hLen = computeHintLength(L.hint);
+  const hLen = computeHintLength(L.hint) * (HINT_INK_MULT[L.hintMaterial] ?? 1);
   // Generous budget so casual players can finish, while 3 stars rewards a clean single stroke
   const minBudget = Math.max(260, Math.round(hLen * 1.9 + (L.isBoss ? 110 : 75)));
   const maxBudget = L.isBoss ? 520 : 460;
@@ -13171,11 +13873,8 @@ for (const L of LEVELS) {
     // star2 = forgiving threshold for casual players
     L.star2 = Math.max(Math.round(L.inkBudget * 0.16), Math.round(L.star3 * 0.52));
   } else {
-    // Ensure handcrafted levels 1-200 never have impossible hint budgets
-    const needed = Math.round(hLen * 1.28 + 30);
-    if (L.inkBudget < needed) {
-      L.inkBudget = Math.min(520, Math.round(hLen * 1.65 + 70));
-    }
+    // Always leave enough ink that tracing the hint can earn 3 stars
+    L.inkBudget = Math.max(L.inkBudget, Math.round(hLen * 1.75 + 40));
     const maxAchievable = Math.max(40, L.inkBudget - Math.round(hLen * 1.18));
     if (L.star3 > maxAchievable) {
       L.star3 = Math.max(Math.round(L.inkBudget * 0.32), maxAchievable);

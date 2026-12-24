@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite --host",
     "build": "vite build",
-    "preview": "vite preview --host"
+    "preview": "vite preview --host",
+    "check:levels": "node scripts/check-levels.mjs"
   },
   "dependencies": {
     "@capacitor-community/admob": "^9.1.1",

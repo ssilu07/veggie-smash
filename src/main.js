@@ -2,6 +2,7 @@ import './style.css';
 import { createPhysicsWorld, detectClosedCircle, getStrokeMaterial, STAGE_W, STAGE_H, STROKE_WIDTH } from './physics.js';
 import { LEVELS, WORLDS, getLevelById, getWorldForLevel } from './levels.js';
 import { BRUSH_SKINS, getSkinById, renderStyledStroke } from './skins.js';
+import { drawFace, drawVeggieBody, getVeggieLook } from './veggies.js';
 import { storage } from './storage.js';
 import { audio } from './audio.js';
 import {
@@ -65,6 +66,8 @@ let currentWorld = getWorldForLevel(currentLevel);
 let inkMax = currentLevel.inkBudget;
 let inkRemaining = inkMax;
 let inkLowWarned = false;
+/** Early levels teach the game, so their hints are free. Later ones use the Hint button. */
+const FREE_HINT_LEVELS = 5;
 let showHint = false;
 let hasDrawnThisAttempt = false;
 let extraInkUsed = false;
@@ -152,6 +155,9 @@ function resizeCanvas() {
   canvas.width = Math.round(STAGE_W * dpr);
   canvas.height = Math.round(STAGE_H * dpr);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  // Shrink the HUD along with the stage on small screens
+  const frame = canvas.parentElement;
+  frame.style.setProperty('--ui-scale', String(Math.min(1, frame.clientWidth / 400)));
 }
 resizeCanvas();
 window.addEventListener('resize', resizeCanvas);
@@ -174,7 +180,7 @@ function refreshTitleMeta() {
   titleStarsEl.textContent = String(storage.getTotalStars());
   playLevelNumEl.textContent = String(Math.min(LEVELS.length, storage.getHighestUnlocked()));
   dailyDot.classList.toggle('hidden', !storage.canClaimDailyReward());
-  btnMute.textContent = audio.isMuted() ? '🔇' : '🔊';
+  btnMute.classList.toggle('is-muted', audio.isMuted());
   document.getElementById('toggle-sound').classList.toggle('active', !audio.isMuted());
   document.getElementById('toggle-sound').textContent = audio.isMuted() ? 'OFF' : 'ON';
   document.getElementById('toggle-haptics').classList.toggle('active', storage.isHapticsEnabled());
@@ -219,6 +225,7 @@ function refreshTitleMeta() {
 
 function selectMaterial(materialId) {
   activeMaterial = materialId === 'anvil' || materialId === 'bounce' ? materialId : 'steel';
+  hud.dataset.material = activeMaterial;
   if (toolDock) {
     toolDock.querySelectorAll('.tool-btn').forEach((btn) => {
       btn.classList.toggle('active', btn.dataset.material === activeMaterial);
@@ -235,6 +242,7 @@ function updateHud() {
 
   const pct = Math.max(0, Math.min(100, (inkRemaining / inkMax) * 100));
   inkFill.style.width = `${pct}%`;
+  inkFill.classList.toggle('low', pct < 22);
 
   const s2Pct = Math.min(96, Math.max(4, (currentLevel.star2 / currentLevel.inkBudget) * 100));
   const s3Pct = Math.min(96, Math.max(4, (currentLevel.star3 / currentLevel.inkBudget) * 100));
@@ -265,7 +273,7 @@ function updateHud() {
 
   const hintAdBadge = document.getElementById('hint-ad-badge');
   if (hintAdBadge) {
-    hintAdBadge.classList.toggle('hidden', showHint);
+    hintAdBadge.classList.toggle('hidden', showHint || currentLevel.id <= FREE_HINT_LEVELS);
   }
 }
 
@@ -284,6 +292,7 @@ function startLevel(levelId, keepHint = false) {
   currentLevelId = Math.max(1, Math.min(LEVELS.length, levelId));
   currentLevel = getLevelById(currentLevelId);
   currentWorld = getWorldForLevel(currentLevel);
+  document.documentElement.style.setProperty('--world-floor', currentWorld.bgBottom || '#FCE8CD');
 
   ambientBg.style.background = currentWorld.backdropCss || 'radial-gradient(circle at 20% 20%, #FFE6C7 0%, #F4CEAA 45%, #D9A782 100%)';
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', currentWorld.bgTop || '#FFF8EB');
@@ -293,7 +302,7 @@ function startLevel(levelId, keepHint = false) {
   inkLowWarned = false;
   extraInkUsed = false;
   hasDrawnThisAttempt = false;
-  showHint = keepHint || currentLevel.id === 1;
+  showHint = keepHint || currentLevel.id <= FREE_HINT_LEVELS;
   settleCountdown = 0;
   stillTimer = 0;
   winDelayTimer = 0;
@@ -1311,41 +1320,52 @@ function drawRoundedRect(x, y, w, h, r) {
   ctx.closePath();
 }
 
-function drawBackground() {
-  const grad = ctx.createLinearGradient(0, 0, 0, STAGE_H);
-  grad.addColorStop(0, currentWorld.bgTop || '#FFF8EB');
-  grad.addColorStop(1, currentWorld.bgBottom || '#FCE8CD');
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, STAGE_W, STAGE_H);
+let wallCanvas = null;
+let wallKey = '';
 
-  // Subtle cozy tile grid matching the original kitchen world theme
-  const grid = 45;
-  ctx.strokeStyle = currentWorld.tileLine || 'rgba(218, 174, 132, 0.24)';
-  ctx.lineWidth = 1.5;
-  for (let x = 0; x <= STAGE_W; x += grid) {
-    ctx.beginPath();
-    ctx.moveTo(x, 0);
-    ctx.lineTo(x, STAGE_H);
-    ctx.stroke();
-  }
-  for (let y = 0; y <= STAGE_H; y += grid) {
-    ctx.beginPath();
-    ctx.moveTo(0, y);
-    ctx.lineTo(STAGE_W, y);
-    ctx.stroke();
-  }
+/** Paints the static wall once per world and canvas size, then reuses it. */
+function getWall() {
+  const key = `${currentWorld.id}:${canvas.width}`;
+  if (wallKey === key) return wallCanvas;
+  wallKey = key;
+  wallCanvas = document.createElement('canvas');
+  wallCanvas.width = canvas.width;
+  wallCanvas.height = canvas.height;
+  const c = wallCanvas.getContext('2d');
+  c.scale(canvas.width / STAGE_W, canvas.height / STAGE_H);
 
-  // Subtle alternating warm tile checkerboard highlights
-  ctx.fillStyle = currentWorld.tileAccent || 'rgba(255, 224, 189, 0.48)';
-  for (let x = 0; x < STAGE_W; x += grid) {
-    for (let y = 0; y < STAGE_H; y += grid) {
-      if (((x / grid) + (y / grid)) % 2 === 0) {
-        ctx.globalAlpha = 0.22;
-        ctx.fillRect(x, y, grid, grid);
-      }
+  const base = c.createLinearGradient(0, 0, 0, STAGE_H);
+  base.addColorStop(0, currentWorld.bgTop || '#FFF8EB');
+  base.addColorStop(1, currentWorld.bgBottom || '#FCE8CD');
+  c.fillStyle = base;
+  c.fillRect(0, 0, STAGE_W, STAGE_H);
+
+  // Staggered ceramic tiles with a gentle bevel
+  const tw = 90;
+  const th = 50;
+  for (let row = 0; row * th < STAGE_H; row++) {
+    for (let col = -1; col * tw < STAGE_W; col++) {
+      const x = col * tw + (row % 2 ? tw / 2 : 0) + 2;
+      const y = row * th + 2;
+      c.beginPath();
+      c.roundRect(x, y, tw - 4, th - 4, 9);
+      c.fillStyle = `rgba(255, 255, 255, ${0.14 + ((row * 7 + col * 13 + 26) % 5) * 0.035})`;
+      c.fill();
     }
   }
-  ctx.globalAlpha = 1;
+
+  // Lamp light from above, falling off toward the edges
+  const lamp = c.createRadialGradient(STAGE_W / 2, 260, 60, STAGE_W / 2, 360, 560);
+  lamp.addColorStop(0, 'rgba(255, 255, 255, 0.5)');
+  lamp.addColorStop(0.45, 'rgba(255, 255, 255, 0.12)');
+  lamp.addColorStop(1, 'rgba(70, 40, 60, 0.2)');
+  c.fillStyle = lamp;
+  c.fillRect(0, 0, STAGE_W, STAGE_H);
+  return wallCanvas;
+}
+
+function drawBackground() {
+  ctx.drawImage(getWall(), 0, 0, STAGE_W, STAGE_H);
 
   // World-specific ambient details
   if (currentWorld.id === 1) {
@@ -1687,6 +1707,12 @@ function drawPlatform(p) {
 }
 
 function drawMovingPlatform(mp) {
+  const trayStyle = currentWorld.id === 1 ? 'grill' : currentWorld.id === 2 ? 'marble' : 'wood';
+  if (mp.isLip) {
+    drawPlatform({ x: mp.x, y: mp.y, w: mp.w, h: mp.h, angle: 0, style: trayStyle });
+    return;
+  }
+
   // Subtle rail line showing oscillation path (high contrast on warm cream bg)
   ctx.save();
   ctx.strokeStyle = 'rgba(30, 36, 48, 0.24)';
@@ -1718,7 +1744,7 @@ function drawMovingPlatform(mp) {
     w: mp.w,
     h: mp.h,
     angle: 0,
-    style: currentWorld.id === 1 ? 'grill' : currentWorld.id === 2 ? 'marble' : 'wood',
+    style: trayStyle,
   });
 
   // Warm golden pulley bolt in center
@@ -2045,218 +2071,6 @@ function draw3DArms(r, colorTop, colorBot, phase, scared, protectMode = false) {
   draw3DShoe(rx2, ry2, 4.3, 4.3, colorTop, colorBot, 0);
 }
 
-function drawEyesAndMouth(x, y, scared, blinkOffset, angry = false, lookX = 0, lookY = 0, nervousDefault = true) {
-  const isBlinking = scared < 0.25 && Math.sin(globalTime * 1.7 + blinkOffset) > 0.965;
-  const eyeY = y - 2.2;
-  const eyeSpread = 8.4;
-
-  // Subtle nervous darting look when idle (never static!)
-  const dartX = Math.sin(globalTime * 1.9 + blinkOffset) * 0.85;
-  const dartY = -0.75 + Math.sin(globalTime * 2.7 + blinkOffset * 1.3) * 0.35;
-  const effLookX = scared > 0.22 ? lookX : (isDrawing ? lookX * 0.55 + dartX * 0.3 : dartX);
-  const effLookY = scared > 0.22 ? lookY : (isDrawing ? -1.1 : dartY);
-
-  // Soft 3D domed rosy cheeks (radial blush gradient)
-  for (const side of [-1, 1]) {
-    const cx = x + side * 12.2;
-    const cy = y + 5.8;
-    const cg = ctx.createRadialGradient(cx - 1, cy - 1, 0.5, cx, cy, 5.6);
-    cg.addColorStop(0, 'rgba(255, 115, 145, 0.62)');
-    cg.addColorStop(0.6, 'rgba(255, 115, 145, 0.26)');
-    cg.addColorStop(1, 'rgba(255, 115, 145, 0)');
-    ctx.fillStyle = cg;
-    ctx.beginPath();
-    ctx.arc(cx, cy, 5.6, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  if (isBlinking) {
-    ctx.strokeStyle = OUTLINE;
-    ctx.lineWidth = 2.6;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(x - eyeSpread - 4.4, eyeY + 0.5);
-    ctx.quadraticCurveTo(x - eyeSpread, eyeY + 3.2, x - eyeSpread + 4.4, eyeY + 0.5);
-    ctx.moveTo(x + eyeSpread - 4.4, eyeY + 0.5);
-    ctx.quadraticCurveTo(x + eyeSpread, eyeY + 3.2, x + eyeSpread + 4.4, eyeY + 0.5);
-    ctx.stroke();
-  } else {
-    const r = scared > 0.35 ? 6.8 : 6.0;
-
-    for (const side of [-1, 1]) {
-      const ex = x + side * eyeSpread;
-
-      // Eye-socket AO shadow underneath each 3D eyeball
-      ctx.fillStyle = 'rgba(30, 18, 22, 0.22)';
-      ctx.beginPath();
-      ctx.ellipse(ex, eyeY + 1.8, r + 1.1, r + 0.6, 0, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Glossy 3D spherical sclera (bright top-left, cool subtle shade bottom-right)
-      const sg = ctx.createRadialGradient(ex - r * 0.3, eyeY - r * 0.32, r * 0.12, ex, eyeY, r);
-      sg.addColorStop(0, '#FFFFFF');
-      sg.addColorStop(0.7, '#F5F7FA');
-      sg.addColorStop(1, '#CFD8E3');
-      ctx.fillStyle = sg;
-      ctx.strokeStyle = OUTLINE;
-      ctx.lineWidth = 2.0;
-      ctx.beginPath();
-      ctx.arc(ex, eyeY, r, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-
-      // Tracking pupil (slightly smaller when terrified for comedic cartoon panic!)
-      const pr = scared > 0.35 ? 2.0 : 2.35;
-      const pxOff = effLookX * (scared > 0.2 ? 2.4 : 1.7);
-      const pyOff = effLookY * (scared > 0.2 ? 2.3 : 1.6);
-      const px = ex + pxOff;
-      const py = eyeY + pyOff;
-
-      // Outer deep iris halo
-      ctx.fillStyle = '#334155';
-      ctx.beginPath();
-      ctx.arc(px, py, pr + 0.5, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Core dark pupil
-      ctx.fillStyle = '#12161F';
-      ctx.beginPath();
-      ctx.arc(px, py, pr, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Dual corneal catchlights (gives true 3D Pixar eye pop!)
-      ctx.fillStyle = '#FFFFFF';
-      ctx.beginPath();
-      ctx.arc(px - pr * 0.36, py - pr * 0.4, Math.max(1.0, pr * 0.42), 0, Math.PI * 2);
-      ctx.fill();
-      ctx.beginPath();
-      ctx.arc(px + pr * 0.42, py + pr * 0.38, Math.max(0.55, pr * 0.2), 0, Math.PI * 2);
-      ctx.fill();
-    }
-  }
-
-  // Sculpted 3D eyebrows: always worried/nervous by default (or fiercely worried for chili!)
-  const worried = scared > 0.25 || nervousDefault || isDrawing;
-  if (angry && scared < 0.22) {
-    ctx.lineCap = 'round';
-    ctx.strokeStyle = 'rgba(20, 12, 16, 0.25)';
-    ctx.lineWidth = 4.2;
-    ctx.beginPath();
-    ctx.moveTo(x - 13.5, eyeY - 9.8);
-    ctx.lineTo(x - 4, eyeY - 6.8);
-    ctx.moveTo(x + 13.5, eyeY - 9.8);
-    ctx.lineTo(x + 4, eyeY - 6.8);
-    ctx.stroke();
-    ctx.strokeStyle = OUTLINE;
-    ctx.lineWidth = 2.6;
-    ctx.beginPath();
-    ctx.moveTo(x - 13.5, eyeY - 10.6);
-    ctx.lineTo(x - 4, eyeY - 7.6);
-    ctx.moveTo(x + 13.5, eyeY - 10.6);
-    ctx.lineTo(x + 4, eyeY - 7.6);
-    ctx.stroke();
-  } else if (worried) {
-    const browLift = scared > 0.4 ? 1.8 : 0.6;
-    ctx.lineCap = 'round';
-    ctx.strokeStyle = 'rgba(20, 12, 16, 0.22)';
-    ctx.lineWidth = 3.8;
-    ctx.beginPath();
-    ctx.moveTo(x - 13.8, eyeY - 7.4 - browLift);
-    ctx.lineTo(x - 4.5, eyeY - 10.6 - browLift);
-    ctx.moveTo(x + 13.8, eyeY - 7.4 - browLift);
-    ctx.lineTo(x + 4.5, eyeY - 10.6 - browLift);
-    ctx.stroke();
-
-    ctx.strokeStyle = OUTLINE;
-    ctx.lineWidth = 2.4;
-    ctx.beginPath();
-    ctx.moveTo(x - 13.8, eyeY - 8.2 - browLift);
-    ctx.lineTo(x - 4.5, eyeY - 11.4 - browLift);
-    ctx.moveTo(x + 13.8, eyeY - 8.2 - browLift);
-    ctx.lineTo(x + 4.5, eyeY - 11.4 - browLift);
-    ctx.stroke();
-  }
-
-  // Sculpted mouth: screaming O in panic, cute wobbly "uh-oh" squiggle when nervous!
-  ctx.lineCap = 'round';
-  if (scared > 0.35) {
-    ctx.save();
-    ctx.beginPath();
-    ctx.ellipse(x, y + 9.0, 5.2, 5.8, 0, 0, Math.PI * 2);
-    const mg = ctx.createRadialGradient(x, y + 7, 0.5, x, y + 9, 6);
-    mg.addColorStop(0, '#2B0D14');
-    mg.addColorStop(1, '#5D1E2C');
-    ctx.fillStyle = mg;
-    ctx.fill();
-    ctx.clip();
-    // Cute little 3D pink tongue
-    ctx.fillStyle = '#FF7A94';
-    ctx.beginPath();
-    ctx.ellipse(x, y + 12.8, 3.9, 2.9, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
-
-    ctx.strokeStyle = OUTLINE;
-    ctx.lineWidth = 2.0;
-    ctx.beginPath();
-    ctx.ellipse(x, y + 9.0, 5.2, 5.8, 0, 0, Math.PI * 2);
-    ctx.stroke();
-  } else if (nervousDefault || isDrawing) {
-    // Nervous trembling squiggle mouth ("uh-oh...!")
-    const vib = Math.sin(globalTime * 14 + blinkOffset) * (isDrawing ? 0.9 : 0.45);
-    ctx.strokeStyle = OUTLINE;
-    ctx.lineWidth = 2.3;
-    ctx.beginPath();
-    ctx.moveTo(x - 5.2, y + 8.6 + vib);
-    ctx.quadraticCurveTo(x - 2.6, y + 6.3 - vib, x, y + 8.5 + vib);
-    ctx.quadraticCurveTo(x + 2.6, y + 10.6 + vib, x + 5.2, y + 8.2 - vib);
-    ctx.stroke();
-  } else {
-    ctx.strokeStyle = OUTLINE;
-    ctx.lineWidth = 2.3;
-    ctx.beginPath();
-    ctx.arc(x, y + 5.0, 4.5, 0.16 * Math.PI, 0.84 * Math.PI);
-    ctx.stroke();
-  }
-
-  // Glossy 3D sweat drop (shows gently while drawing/waiting nervously, pops big in panic!)
-  const showSweat = scared > 0.28 || isDrawing || (Math.sin(globalTime * 1.4 + blinkOffset) > 0.15 && nervousDefault);
-  if (showSweat) {
-    const swScale = scared > 0.35 ? 1.05 : 0.78;
-    const swDrop = (globalTime * (scared > 0.35 ? 18 : 6) + blinkOffset) % 5;
-    ctx.save();
-    ctx.translate(x + 15.5, eyeY - 9 + swDrop * 0.45);
-    ctx.scale(swScale, swScale);
-    const swg = ctx.createRadialGradient(-1.4, 3, 0.4, 0, 4, 6);
-    swg.addColorStop(0, '#E6F7FF');
-    swg.addColorStop(0.5, '#5BC0FF');
-    swg.addColorStop(1, '#1A75D1');
-    ctx.fillStyle = swg;
-    ctx.strokeStyle = OUTLINE;
-    ctx.lineWidth = 1.6;
-    ctx.beginPath();
-    ctx.moveTo(0, -4);
-    ctx.quadraticCurveTo(5.8, 5, 0, 7.6);
-    ctx.quadraticCurveTo(-5.8, 5, 0, -4);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = 'rgba(255,255,255,0.88)';
-    ctx.beginPath();
-    ctx.arc(-1.5, 3.2, 1.3, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
-  }
-  if (scared > 0.62) {
-    ctx.fillStyle = '#FF4D4F';
-    ctx.strokeStyle = OUTLINE;
-    ctx.lineWidth = 2;
-    ctx.font = '900 15px Fredoka, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.strokeText('!', x - 18, eyeY - 12);
-    ctx.fillText('!', x - 18, eyeY - 12);
-  }
-}
-
 function drawVeggie(v) {
   if (v.smashed || !v.body) return;
   const b = v.body;
@@ -2289,223 +2103,22 @@ function drawVeggie(v) {
   }
   ctx.scale(sx, sy);
 
-  // Limb palette matched per veggie type
-  const limbPalette = v.type === 'onion'
-    ? ['#D98AE8', '#6B247A']
-    : v.type === 'chili'
-      ? ['#FF7A38', '#911414']
-      : ['#FF6B62', '#A81515'];
+  const limbPalette = getVeggieLook(v.type).limbs;
 
   // Cute 3D stubby feet & nervously fidgeting arms drawn behind body!
   draw3DFeet(r, limbPalette[0], limbPalette[1], v.blinkOffset, panicLevel);
   draw3DArms(r, limbPalette[0], limbPalette[1], v.blinkOffset, panicLevel, false);
 
-  if (v.type === 'tomato') {
-    // 3D plump tomato sphere with subsurface scattering & core shadow
-    const grad = ctx.createRadialGradient(-r * 0.34, -r * 0.36, r * 0.08, 2, 2, r * 1.12);
-    grad.addColorStop(0, '#FFB3A3');
-    grad.addColorStop(0.22, '#FF645C');
-    grad.addColorStop(0.58, '#E62E2E');
-    grad.addColorStop(0.86, '#A81515');
-    grad.addColorStop(1, '#6E0C12');
-    ctx.fillStyle = grad;
-    ctx.beginPath();
-    ctx.arc(0, 1, r, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Warm bounce rim light along bottom-right edge
-    draw3DRimBounce(r, r, 'rgba(255, 224, 182, 0.42)');
-
-    // Soft broad 3D window reflection + sharp pin highlight
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.34)';
-    ctx.beginPath();
-    ctx.ellipse(-r * 0.36, -r * 0.34, r * 0.32, r * 0.18, -0.58, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
-    ctx.beginPath();
-    ctx.arc(-r * 0.44, -r * 0.44, r * 0.11, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Refined outline
-    ctx.lineWidth = 3.0;
-    ctx.strokeStyle = OUTLINE;
-    ctx.beginPath();
-    ctx.arc(0, 1, r, 0, Math.PI * 2);
-    ctx.stroke();
-
-    // Recessed dimple shadow under the green calyx crown
-    const dg = ctx.createRadialGradient(0, -r + 5, 1, 0, -r + 5, 12);
-    dg.addColorStop(0, 'rgba(80, 10, 10, 0.52)');
-    dg.addColorStop(1, 'rgba(80, 10, 10, 0)');
-    ctx.fillStyle = dg;
-    ctx.beginPath();
-    ctx.ellipse(0, -r + 5, 12, 5.5, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Sculpted 3D green calyx leaves
-    const leafGrad = ctx.createLinearGradient(0, -r - 8, 0, -r + 7);
-    leafGrad.addColorStop(0, '#70F08B');
-    leafGrad.addColorStop(0.55, '#2FC456');
-    leafGrad.addColorStop(1, '#1A7A35');
-    ctx.fillStyle = leafGrad;
-    ctx.strokeStyle = OUTLINE;
-    ctx.lineWidth = 2.2;
-    ctx.lineJoin = 'round';
-    ctx.beginPath();
-    ctx.moveTo(0, -r + 6);
-    ctx.quadraticCurveTo(-8, -r + 5, -13, -r + 2);
-    ctx.quadraticCurveTo(-7, -r - 2, -4, -r - 1);
-    ctx.quadraticCurveTo(-2, -r - 7, 0, -r - 10);
-    ctx.quadraticCurveTo(2, -r - 7, 4, -r - 1);
-    ctx.quadraticCurveTo(7, -r - 2, 13, -r + 2);
-    ctx.quadraticCurveTo(8, -r + 5, 0, -r + 6);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-
-    // Cute 3D top stem nub
-    ctx.strokeStyle = '#1E7E36';
-    ctx.lineWidth = 3.2;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(0, -r - 4);
-    ctx.quadraticCurveTo(2, -r - 10, 4.5, -r - 10.5);
-    ctx.stroke();
-
-    drawEyesAndMouth(0, 4, panicLevel, v.blinkOffset, false, v.threatX, v.threatY, true);
-  } else if (v.type === 'onion') {
-    // Sculpted 3D teardrop onion bulb
-    const grad = ctx.createRadialGradient(-r * 0.34, -r * 0.3, r * 0.08, 2, 3, r * 1.18);
-    grad.addColorStop(0, '#FFE0FF');
-    grad.addColorStop(0.24, '#E291F2');
-    grad.addColorStop(0.58, '#B04EC4');
-    grad.addColorStop(0.86, '#742885');
-    grad.addColorStop(1, '#4C1759');
-    ctx.fillStyle = grad;
-    ctx.beginPath();
-    ctx.moveTo(0, -r - 8);
-    ctx.quadraticCurveTo(r + 7, -4, r - 2, r * 0.72);
-    ctx.quadraticCurveTo(0, r + 4.5, -r + 2, r * 0.72);
-    ctx.quadraticCurveTo(-r - 7, -4, 0, -r - 8);
-    ctx.closePath();
-    ctx.fill();
-
-    // Satin vertical 3D rib highlights
-    ctx.save();
-    ctx.strokeStyle = 'rgba(255, 232, 255, 0.36)';
-    ctx.lineWidth = 2.6;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(0, -r - 4);
-    ctx.quadraticCurveTo(-r * 0.62, -2, -r * 0.38, r * 0.62);
-    ctx.moveTo(0, -r - 4);
-    ctx.quadraticCurveTo(r * 0.62, -2, r * 0.38, r * 0.62);
-    ctx.stroke();
-
-    // Warm rim bounce on lower-right
-    ctx.strokeStyle = 'rgba(255, 224, 240, 0.34)';
-    ctx.lineWidth = 2.8;
-    ctx.beginPath();
-    ctx.arc(1, 2, r * 0.78, Math.PI * 0.14, Math.PI * 0.44);
-    ctx.stroke();
-
-    // Glossy specular pill highlight
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.44)';
-    ctx.beginPath();
-    ctx.ellipse(-r * 0.34, -r * 0.16, r * 0.18, r * 0.32, 0.38, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
-    ctx.beginPath();
-    ctx.arc(-r * 0.38, -r * 0.32, r * 0.085, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
-
-    // Refined outline
-    ctx.lineWidth = 3.0;
-    ctx.strokeStyle = OUTLINE;
-    ctx.beginPath();
-    ctx.moveTo(0, -r - 8);
-    ctx.quadraticCurveTo(r + 7, -4, r - 2, r * 0.72);
-    ctx.quadraticCurveTo(0, r + 4.5, -r + 2, r * 0.72);
-    ctx.quadraticCurveTo(-r - 7, -4, 0, -r - 8);
-    ctx.closePath();
-    ctx.stroke();
-
-    // Cute tiny golden-brown crown tuft at tip
-    ctx.strokeStyle = '#D49A4A';
-    ctx.lineWidth = 2.4;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(0, -r - 7);
-    ctx.lineTo(-3, -r - 12);
-    ctx.moveTo(0, -r - 7);
-    ctx.lineTo(3, -r - 12);
-    ctx.stroke();
-
-    drawEyesAndMouth(0, 4, panicLevel, v.blinkOffset, false, v.threatX, v.threatY, true);
-  } else {
-    // 3D fiery glossy Chili orb
-    const grad = ctx.createRadialGradient(-r * 0.32, -r * 0.34, r * 0.08, 2, 2, r * 1.12);
-    grad.addColorStop(0, '#FFE08A');
-    grad.addColorStop(0.22, '#FF8C33');
-    grad.addColorStop(0.54, '#F52F22');
-    grad.addColorStop(0.84, '#A61212');
-    grad.addColorStop(1, '#5E080D');
-    ctx.fillStyle = grad;
-    ctx.beginPath();
-    ctx.arc(0, 1, r, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Warm rim bounce glow
-    draw3DRimBounce(r, r, 'rgba(255, 224, 130, 0.44)');
-
-    // Dual 3D specular highlights
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.38)';
-    ctx.beginPath();
-    ctx.ellipse(-r * 0.36, -r * 0.32, r * 0.3, r * 0.16, -0.52, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
-    ctx.beginPath();
-    ctx.arc(-r * 0.43, -r * 0.42, r * 0.1, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Refined outline
-    ctx.lineWidth = 3.0;
-    ctx.strokeStyle = OUTLINE;
-    ctx.beginPath();
-    ctx.arc(0, 1, r, 0, Math.PI * 2);
-    ctx.stroke();
-
-    // Sculpted 3D green stem cap collar
-    ctx.fillStyle = '#2ECC71';
-    ctx.strokeStyle = OUTLINE;
-    ctx.lineWidth = 2.0;
-    ctx.beginPath();
-    ctx.ellipse(0, -r + 3, 7.5, 3.6, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-
-    // Curled 3D chili stalk
-    ctx.strokeStyle = OUTLINE;
-    ctx.lineWidth = 6.8;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(0, -r + 1);
-    ctx.quadraticCurveTo(6, -r - 11, 12, -r - 4);
-    ctx.stroke();
-
-    const sg = ctx.createLinearGradient(0, -r - 10, 12, -r);
-    sg.addColorStop(0, '#7CF596');
-    sg.addColorStop(1, '#1F9E4A');
-    ctx.strokeStyle = sg;
-    ctx.lineWidth = 3.8;
-    ctx.beginPath();
-    ctx.moveTo(0, -r + 1);
-    ctx.quadraticCurveTo(6, -r - 11, 12, -r - 4);
-    ctx.stroke();
-
-    drawEyesAndMouth(0, 4, panicLevel, v.blinkOffset, true, v.threatX, v.threatY, true);
-  }
+  drawVeggieBody(ctx, v.type, r);
+  drawFace(ctx, {
+    type: v.type,
+    scared: v.scared || 0,
+    blinkOffset: v.blinkOffset,
+    lookX: v.threatX,
+    lookY: v.threatY,
+    time: globalTime,
+    watching: isDrawing,
+  });
 
   // Bruise / graze highlight ring
   if ((v.bruise || 0) > 0.25) {
@@ -2585,7 +2198,15 @@ function drawEgg(e) {
   ctx.ellipse(0, 0, e.radius * 0.92, e.radius * 1.12, 0, 0, Math.PI * 2);
   ctx.stroke();
 
-  drawEyesAndMouth(0, 4, panicLevel, e.blinkOffset, false, e.threatX, e.threatY, true);
+  drawFace(ctx, {
+    type: 'egg',
+    scared: e.scared || 0,
+    blinkOffset: e.blinkOffset,
+    lookX: e.threatX,
+    lookY: e.threatY,
+    time: globalTime,
+    watching: isDrawing,
+  });
 
   // Subtle 3D hairline crack warning after grazing hit
   if (e.hairlineCracked) {
@@ -2910,6 +2531,7 @@ function drawCircleStroke(s) {
   ctx.restore();
 }
 
+/** Marks the goal only. How to solve the level belongs to the Hint button. */
 function drawAffordances() {
   if (hasDrawnThisAttempt || showHint) return;
   const aff = currentLevel.affordance;
@@ -2937,56 +2559,6 @@ function drawAffordances() {
     ctx.lineDashOffset = -globalTime * 22;
     ctx.beginPath();
     ctx.ellipse(pot.x, pot.y - pot.h / 2 + 12, pot.w * 0.46, 15, 0, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.setLineDash([]);
-  }
-
-  // Subtle first-glance dotted guide arrow pointing toward intended mechanic
-  if (aff === 'circle' && currentLevel.hint && currentLevel.hint.length >= 4) {
-    const cx = currentLevel.hint.reduce((a, p) => a + p.x, 0) / currentLevel.hint.length;
-    const cy = currentLevel.hint.reduce((a, p) => a + p.y, 0) / currentLevel.hint.length;
-    const rad = Math.hypot(currentLevel.hint[0].x - cx, currentLevel.hint[0].y - cy);
-    ctx.strokeStyle = `rgba(46, 120, 232, ${0.42 + pulse * 0.35})`;
-    ctx.lineWidth = 3;
-    ctx.setLineDash([6, 6]);
-    ctx.lineDashOffset = -globalTime * 30;
-    ctx.beginPath();
-    ctx.arc(cx, cy, rad, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.setLineDash([]);
-  } else if (aff === 'drop' && physics.entities.veggies.length > 0) {
-    const target = physics.entities.veggies[0];
-    if (target?.body) {
-      const tx = target.body.position.x;
-      const ty = target.body.position.y - 165;
-      ctx.strokeStyle = `rgba(217, 119, 6, ${0.42 + pulse * 0.35})`;
-      ctx.lineWidth = 3;
-      ctx.setLineDash([6, 6]);
-      ctx.lineDashOffset = -globalTime * 28;
-      ctx.beginPath();
-      ctx.moveTo(tx, ty);
-      ctx.lineTo(tx, ty + 88);
-      ctx.stroke();
-      ctx.setLineDash([]);
-      // Arrowhead
-      ctx.fillStyle = `rgba(217, 119, 6, ${0.52 + pulse * 0.35})`;
-      ctx.beginPath();
-      ctx.moveTo(tx, ty + 96);
-      ctx.lineTo(tx - 7, ty + 84);
-      ctx.lineTo(tx + 7, ty + 84);
-      ctx.closePath();
-      ctx.fill();
-    }
-  } else if (aff === 'bounce' && currentLevel.hint && currentLevel.hint.length >= 2) {
-    const a = currentLevel.hint[0];
-    const b = currentLevel.hint[1];
-    ctx.strokeStyle = `rgba(0, 158, 130, ${0.45 + pulse * 0.35})`;
-    ctx.lineWidth = 3.2;
-    ctx.setLineDash([7, 7]);
-    ctx.lineDashOffset = -globalTime * 28;
-    ctx.beginPath();
-    ctx.moveTo(a.x, a.y);
-    ctx.lineTo(b.x, b.y);
     ctx.stroke();
     ctx.setLineDash([]);
   }
@@ -3745,7 +3317,7 @@ function tick(now) {
     if (blockedPulses[i].life <= 0) blockedPulses.splice(i, 1);
   }
 
-  render();
+  physics.withInterpolatedPoses(render);
   requestAnimationFrame(tick);
 }
 
@@ -4007,12 +3579,12 @@ document.getElementById('btn-hint').addEventListener('click', async () => {
     showToast('Follow the dashed guide!');
     return;
   }
-  const res = await showRewardedAd('hint');
-  if (res.rewarded) {
+  const isFree = currentLevel.id <= FREE_HINT_LEVELS;
+  if (isFree || (await showRewardedAd('hint')).rewarded) {
     showHint = true;
     hasDrawnThisAttempt = false;
     audio.coinPickup();
-    showToast('Hint guide unlocked!');
+    showToast(isFree ? 'Follow the dashed guide!' : 'Hint guide unlocked!');
     updateHud();
   }
 });
