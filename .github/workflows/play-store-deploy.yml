@@ -89,11 +89,29 @@ jobs:
       - name: Sync Capacitor Android
         run: npx cap sync android
 
-      - name: Decode Android Keystore
+      - name: Decode & Verify Android Keystore
+        id: keystore
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           printf '%s' "$ANDROID_KEYSTORE_BASE64" | tr -d '[:space:]' | base64 --decode > android/app/release.jks
+
+          TRIMMED_ALIAS="$(printf '%s' "$KEY_ALIAS" | xargs)"
+          TRIMMED_STORE_PASS="$(printf '%s' "$KEYSTORE_PASSWORD" | tr -d '\r\n')"
+          TRIMMED_KEY_PASS="$(printf '%s' "$KEY_PASSWORD" | tr -d '\r\n')"
+
+          echo "alias=$TRIMMED_ALIAS" >> "$GITHUB_OUTPUT"
+
+          if ! keytool -list -keystore android/app/release.jks -storepass "$TRIMMED_STORE_PASS" -alias "$TRIMMED_ALIAS" >/dev/null 2>&1; then
+            echo "::error::Key alias not found in decoded keystore! Check ANDROID_KEYSTORE_BASE64 and KEY_ALIAS secrets."
+            echo "Aliases present in the uploaded keystore:"
+            keytool -list -v -keystore android/app/release.jks -storepass "$TRIMMED_STORE_PASS" 2>&1 | grep -E "Alias name:|Keystore type:|Entry type:" || true
+            exit 1
+          fi
+          echo "Keystore and alias verified successfully."
 
       - name: Compute versionCode & versionName
         id: version
@@ -115,7 +133,7 @@ jobs:
         env:
           KEYSTORE_FILE: release.jks
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_ALIAS: ${{ steps.keystore.outputs.alias }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
           VERSION_CODE: ${{ steps.version.outputs.code }}
           VERSION_NAME: ${{ steps.version.outputs.name }}
