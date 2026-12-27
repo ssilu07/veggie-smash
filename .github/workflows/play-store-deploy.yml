@@ -1,0 +1,143 @@
+name: Build & Deploy to Google Play Store
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+    inputs:
+      track:
+        description: "Google Play release track"
+        required: true
+        default: "internal"
+        type: choice
+        options:
+          - internal
+          - alpha
+          - beta
+          - production
+      release_status:
+        description: "Release status (use 'draft' if app is not yet published on Play Store)"
+        required: true
+        default: "completed"
+        type: choice
+        options:
+          - completed
+          - draft
+      version_code:
+        description: "Optional custom versionCode (leave empty for auto-increment)"
+        required: false
+        type: string
+      version_name:
+        description: "Optional versionName (default 1.0.<run_number>)"
+        required: false
+        type: string
+
+jobs:
+  build-and-deploy:
+    name: Build AAB & Upload to Play Store
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate required secrets
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          PLAY_STORE_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_STORE_SERVICE_ACCOUNT_JSON }}
+        run: |
+          missing=0
+          for var in ANDROID_KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD PLAY_STORE_SERVICE_ACCOUNT_JSON; do
+            if [ -z "${!var}" ]; then
+              echo "::error::Missing required GitHub Secret: $var"
+              missing=1
+            fi
+          done
+          if [ "$missing" -eq 1 ]; then
+            echo "Add the missing secrets in Repository Settings -> Secrets and variables -> Actions."
+            exit 1
+          fi
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: "npm"
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "21"
+
+      - name: Setup Gradle cache
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      - name: Verify game levels
+        run: npm run check:levels
+
+      - name: Build web app
+        run: npm run build
+
+      - name: Sync Capacitor Android
+        run: npx cap sync android
+
+      - name: Decode Android Keystore
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | tr -d '[:space:]' | base64 --decode > android/app/release.jks
+
+      - name: Compute versionCode & versionName
+        id: version
+        run: |
+          DEFAULT_CODE=$((1 + ${{ github.run_number }}))
+          CUSTOM_CODE="${{ inputs.version_code }}"
+          FINAL_CODE="${CUSTOM_CODE:-$DEFAULT_CODE}"
+
+          DEFAULT_NAME="1.0.${{ github.run_number }}"
+          CUSTOM_NAME="${{ inputs.version_name }}"
+          FINAL_NAME="${CUSTOM_NAME:-$DEFAULT_NAME}"
+
+          echo "code=$FINAL_CODE" >> "$GITHUB_OUTPUT"
+          echo "name=$FINAL_NAME" >> "$GITHUB_OUTPUT"
+          echo "Using versionCode=$FINAL_CODE, versionName=$FINAL_NAME"
+
+      - name: Build signed Release AAB
+        working-directory: android
+        env:
+          KEYSTORE_FILE: release.jks
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          VERSION_CODE: ${{ steps.version.outputs.code }}
+          VERSION_NAME: ${{ steps.version.outputs.name }}
+        run: |
+          chmod +x gradlew
+          ./gradlew bundleRelease --no-daemon
+
+      - name: Upload AAB artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-release-v${{ steps.version.outputs.code }}
+          path: android/app/build/outputs/bundle/release/app-release.aab
+
+      - name: Upload to Google Play Store
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_STORE_SERVICE_ACCOUNT_JSON }}
+          packageName: com.royals.veggiesmash
+          releaseFiles: android/app/build/outputs/bundle/release/app-release.aab
+          track: ${{ inputs.track || 'internal' }}
+          status: ${{ inputs.release_status || 'completed' }}
+
+      - name: Clean up keystore
+        if: always()
+        run: rm -f android/app/release.jks

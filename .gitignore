@@ -1,9 +1,23 @@
 node_modules/
 dist/
 .DS_Store
+Thumbs.db
 *.log
+*.aab
+*.apk
+
+# Android build outputs
 android/.gradle/
+android/.kotlin/
 android/build/
 android/app/build/
 android/local.properties
 android/capacitor-cordova-android-plugins/build/
+
+# Keystores & signing secrets (NEVER commit these)
+*.jks
+*.keystore
+android/key.properties
+android/keystore.properties
+*-service-account.json
+google-services.json
