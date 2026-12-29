@@ -9,6 +9,18 @@ A bright, juicy, hypercasual 2D physics draw-to-smash puzzle game built with **V
 - **Zero-Asset Procedural Web Audio**: Chalk scribble, drop whoosh, wet splat, onion crunch, chili sizzle, soup splash, jelly boing, bomb boom, egg crack, coin chime, and win/fail fanfares.
 - **Meta & Retention**: 3-star ink economy, Coin Shop with 6 brush skins, 7-day Daily Reward streak, Level Map, Hint Guide, and localStorage persistence.
 - **AdMob-Ready Wrapper (`src/ads.js`)**: Wired for Free Hint, Extra Ink (+35%), Skip Level, and interstitials every 4 transitions, with seamless web test-mode fallback.
+- **Living Veggies**: Tomatoes run, onions peel before they pop, chilies explode, saved eggs celebrate, and a 3-hit Pumpkin King guards every 10th level.
+- **New Mechanics, Introduced One by One**: Rope weights, breakable glass, knives, oil, fans, levers, and trampolines.
+- **Shareable Slow-Mo Replays**: Each win can be replayed and shared as a clip.
+
+## Level Checks
+```bash
+npm run check:levels     # every level: solvable, no self-win, same result at every frame rate
+npm run check:replay     # replays match the original run
+npm run check:difficulty # how often a so-so bot wins, against the target curve
+npm run generate:levels  # rebuild src/generated-levels.js, then run tune:levels
+npm run tune:levels      # fit ink and level order to the curve (10+ minutes)
+```
 
 ## Local Development
 ```bash

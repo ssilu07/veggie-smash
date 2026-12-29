@@ -178,6 +178,47 @@ export function detectClosedCircle(rawPoints) {
 
 const { Engine, World, Bodies, Body, Constraint, Events, Composite } = Matter;
 
+// Debris is decoration: it lands on scenery but never touches gameplay bodies.
+const CATEGORY_DEFAULT = 0x0001;
+const CATEGORY_SCENERY = 0x0002;
+const CATEGORY_DEBRIS = 0x0004;
+const SCENERY_FILTER = { category: CATEGORY_DEFAULT | CATEGORY_SCENERY, mask: 0xffffffff, group: 0 };
+const DEBRIS_FILTER = { category: CATEGORY_DEBRIS, mask: CATEGORY_SCENERY, group: 0 };
+const MAX_DEBRIS = 44;
+
+/** Bit flags for `level.lively`: which veggies show their personality. */
+export const LIVELY = { runner: 1, peel: 2, blast: 4 };
+const TRAITS = {
+  tomato: { flag: LIVELY.runner, name: 'runner' },
+  onion: { flag: LIVELY.peel, name: 'peel' },
+  chili: { flag: LIVELY.blast, name: 'blast' },
+};
+export const VEGGIE_RADIUS = { tomato: 24, onion: 23, chili: 21, pumpkin: 38 };
+const RUN_SPEED = 1.9;
+const HURT_COOLDOWN = 0.32; // seconds between hits that can count on one veggie
+const CHILI_BLAST_RADIUS = 105;
+const FAN_WIDTH = 92;
+
+/** The area a fan blows through, as a centred rectangle. */
+export function getFanZone(f) {
+  const half = 22 + f.range / 2;
+  if (f.dir === 'up') return { x: f.x, y: f.y - half, w: FAN_WIDTH, h: f.range };
+  const side = f.dir === 'left' ? -1 : 1;
+  return { x: f.x + side * half, y: f.y, w: f.range, h: FAN_WIDTH };
+}
+
+function segmentsCross(a, b, c, d) {
+  const side = (p, q, r) => (q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x);
+  return side(a, b, c) * side(a, b, d) < 0 && side(c, d, a) * side(c, d, b) < 0;
+}
+
+function distanceToSegment(p, a, b) {
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / (dx * dx + dy * dy || 1)));
+  return Math.hypot(p.x - a.x - dx * t, p.y - a.y - dy * t);
+}
+
 export function createPhysicsWorld(callbacks = {}) {
   const engine = Engine.create({
     positionIterations: 10,
@@ -200,9 +241,15 @@ export function createPhysicsWorld(callbacks = {}) {
     bombs: [],
     coins: [],
     strokes: [],
+    debris: [],
+    weights: [],
+    fans: [],
+    blades: [],
     sideWalls: [],
   };
 
+  let pendingBlasts = [];
+  let stepCount = 0;
   let simTime = 0;
   let accumulator = 0;
   let prevPoses = new Map(); // body -> pose before the latest fixed step
@@ -243,11 +290,36 @@ export function createPhysicsWorld(callbacks = {}) {
   }
 
   function isHeavyImpactBody(meta) {
-    return meta && (meta.kind === 'stroke' || meta.kind === 'crate' || meta.kind === 'bomb' || meta.kind === 'seesaw');
+    return meta && (meta.kind === 'stroke' || meta.kind === 'crate' || meta.kind === 'bomb' || meta.kind === 'seesaw' || meta.kind === 'weight');
   }
 
-  function relativeSpeed(a, b) {
-    return Math.hypot(a.velocity.x - b.velocity.x, a.velocity.y - b.velocity.y);
+  /** Average of the points where two bodies actually touch. */
+  function getContactPoint(pair, bodyA, bodyB) {
+    const count = pair.contactCount || 0;
+    if (count === 0) {
+      return { x: (bodyA.position.x + bodyB.position.x) / 2, y: (bodyA.position.y + bodyB.position.y) / 2 };
+    }
+    let x = 0;
+    let y = 0;
+    for (let i = 0; i < count; i++) {
+      x += pair.contacts[i].vertex.x;
+      y += pair.contacts[i].vertex.y;
+    }
+    return { x: x / count, y: y / count };
+  }
+
+  /** Closing speed at the contact point, so a swinging tip hits as hard as it looks. */
+  function relativeSpeed(a, b, point) {
+    const velocityAt = (body) => {
+      const spin = body.isStatic ? 0 : body.angularVelocity;
+      return {
+        x: body.velocity.x - spin * (point.y - body.position.y),
+        y: body.velocity.y + spin * (point.x - body.position.x),
+      };
+    };
+    const va = velocityAt(a);
+    const vb = velocityAt(b);
+    return Math.hypot(va.x - vb.x, va.y - vb.y);
   }
 
   function handlePairCollision(pair, isActive = false) {
@@ -257,6 +329,7 @@ export function createPhysicsWorld(callbacks = {}) {
     const metaB = bodyB.plugin?.meta;
 
     if (!metaA && !metaB) return;
+    if (metaA?.kind === 'debris' || metaB?.kind === 'debris') return;
 
     // Coin pickup sensor check
     if (metaA?.kind === 'coin' && !metaA.collected && metaB && metaB.kind !== 'platform') {
@@ -278,17 +351,45 @@ export function createPhysicsWorld(callbacks = {}) {
       return;
     }
 
-    const rel = relativeSpeed(bodyA, bodyB);
-    const impactPoint = pair.activeContacts?.[0]?.vertex
-      ? { x: pair.activeContacts[0].vertex.x, y: pair.activeContacts[0].vertex.y }
-      : { x: (bodyA.position.x + bodyB.position.x) / 2, y: (bodyA.position.y + bodyB.position.y) / 2 };
+    const impactPoint = getContactPoint(pair, bodyA, bodyB);
+    const rel = relativeSpeed(bodyA, bodyB, impactPoint);
 
-    // Outward normal pointing from B to A
-    const rawDx = bodyA.position.x - bodyB.position.x;
-    const rawDy = bodyA.position.y - bodyB.position.y;
-    const rawLen = Math.hypot(rawDx, rawDy) || 1;
-    const normalA = { x: rawDx / rawLen, y: rawDy / rawLen };
+    // Surface normal, oriented to point from B to A
+    const n = pair.collision.normal;
+    const facing = pair.collision.parentA === bodyA ? 1 : -1;
+    const normalA = { x: n.x * facing, y: n.y * facing };
     const normalB = { x: -normalA.x, y: -normalA.y };
+
+    // Soft bodies flatten when they land; platforms give a little under weight
+    if (!isActive && rel > 1.3 && simTime > 0.3) {
+      for (const [meta, other, body] of [[metaA, metaB, bodyA], [metaB, metaA, bodyB]]) {
+        if (meta?.kind === 'veggie' || meta?.kind === 'egg') {
+          meta.squashVel = Math.max(meta.squashVel || 0, Math.min(9, rel * 1.5));
+        }
+        if (other?.kind === 'platform' && !body.isStatic) {
+          other.dipVel = Math.max(other.dipVel || 0, Math.min(90, rel * body.mass * 3.2));
+        }
+      }
+    }
+
+    // Blades cut whatever soft thing touches them
+    for (const [blade, meta, normal] of [[metaA, metaB, normalB], [metaB, metaA, normalA]]) {
+      if (blade?.kind !== 'blade') continue;
+      if (meta?.kind === 'veggie' && !meta.smashed) {
+        strikeVeggie(meta, 'blade', impactPoint, Math.max(rel, 5), normal, 3);
+        return;
+      }
+      if (meta?.kind === 'egg' && !meta.cracked) {
+        callbacks.onEggCrack?.(meta, impactPoint, normal);
+        return;
+      }
+    }
+
+    // Glass gives way under a solid hit
+    if (!isActive && simTime > 0.38) {
+      if (metaA?.glass && isHeavyImpactBody(metaB) && rel >= 3) breakGlass(metaA, impactPoint);
+      if (metaB?.glass && isHeavyImpactBody(metaA) && rel >= 3) breakGlass(metaB, impactPoint);
+    }
 
     // Jelly bounce feedback
     if (!isActive) {
@@ -425,6 +526,124 @@ export function createPhysicsWorld(callbacks = {}) {
     }
   }
 
+  function breakGlass(pane, impactPoint) {
+    if (pane.broken) return;
+    pane.broken = true;
+    World.remove(world, pane.body);
+    callbacks.onGlassBreak?.(pane, impactPoint);
+  }
+
+  /** Every hit hard enough to smash goes through here; tough veggies survive the first ones. */
+  function strikeVeggie(veggie, source, impactPoint, rel, normal, damage = 1) {
+    if (veggie.smashed || simTime < (veggie.safeUntil || 0)) return;
+    veggie.hp -= damage;
+    if (veggie.hp <= 0) {
+      callbacks.onVeggieSmash?.(veggie, source, impactPoint, rel, normal);
+      return;
+    }
+    veggie.safeUntil = simTime + HURT_COOLDOWN;
+    veggie.crushAccum = 0;
+    veggie.hitFlash = 0.09;
+    veggie.wobble = 1;
+    callbacks.onVeggieHurt?.(veggie, impactPoint, normal);
+  }
+
+  /** A popped chili shoves its neighbours and lights any bomb it reaches. */
+  function chiliBlast({ x, y }) {
+    for (const body of Composite.allBodies(world)) {
+      if (body.isStatic || body.isSensor) continue;
+      const dx = body.position.x - x;
+      const dy = body.position.y - y;
+      const dist = Math.hypot(dx, dy) || 1;
+      if (dist > CHILI_BLAST_RADIUS) continue;
+      const meta = body.plugin?.meta;
+      const lightness = Math.min(1, 2.6 / Math.max(0.4, body.mass));
+      const push = 8 * (1 - dist / CHILI_BLAST_RADIUS) * lightness * (meta?.kind === 'egg' ? 0.3 : 1);
+      Body.setVelocity(body, {
+        x: body.velocity.x + (dx / dist) * push,
+        y: body.velocity.y + (dy / dist) * push - push * 0.35,
+      });
+      if (meta?.kind === 'bomb') armBomb(meta, 0.12);
+      if (meta?.kind === 'crate') damageCrate(meta, 1, { ...body.position }, { x: dx / dist, y: dy / dist });
+    }
+    callbacks.onChiliBlast?.(x, y, CHILI_BLAST_RADIUS);
+  }
+
+  function isSupportedAt(x, y) {
+    const rects = [
+      ...entities.platforms.filter((p) => !p.broken),
+      ...entities.movingPlatforms.map((m) => ({ ...m, angle: 0 })),
+      ...entities.seesaws.map((s) => ({ x: s.body.position.x, y: s.body.position.y, w: s.w, h: s.h, angle: s.body.angle })),
+      ...entities.crates
+        .filter((c) => c.body)
+        .map((c) => ({ x: c.body.position.x, y: c.body.position.y, w: c.w, h: c.h, angle: c.body.angle })),
+    ];
+    return rects.some((r) => pointInOrientedRect(x, y, r.x, r.y, r.w, r.h, r.angle || 0, 2));
+  }
+
+  /** Runners scoot away from danger but never step off a ledge. */
+  function updateRunner(v, threat, dirToThreat) {
+    v.running = 0;
+    if (threat < 0.18 || Math.abs(v.body.velocity.y) > 0.8) return;
+    const { x, y } = v.body.position;
+    const centre = x < STAGE_W / 2 ? 1 : -1;
+    const dir = Math.abs(dirToThreat) < 0.12 ? (v.runDir || centre) : -Math.sign(dirToThreat);
+    v.runDir = dir;
+    Body.setAngularVelocity(v.body, -Math.sin(v.body.angle) * 0.25);
+    if (!isSupportedAt(x + dir * (v.radius + 10), y + v.radius + 5)) {
+      Body.setVelocity(v.body, { x: v.body.velocity.x * 0.6, y: v.body.velocity.y });
+      return;
+    }
+    v.running = dir;
+    const target = dir * RUN_SPEED;
+    Body.setVelocity(v.body, { x: v.body.velocity.x + (target - v.body.velocity.x) * 0.3, y: v.body.velocity.y });
+  }
+
+  function blowFans() {
+    for (const f of entities.fans) {
+      const zone = f.zone;
+      for (const body of Composite.allBodies(world)) {
+        if (body.isStatic || body.isSensor) continue;
+        const { x, y } = body.position;
+        if (Math.abs(x - zone.x) > zone.w / 2 || Math.abs(y - zone.y) > zone.h / 2) continue;
+        const force = body.mass * 0.001 * f.power;
+        Body.applyForce(body, body.position, {
+          x: f.dir === 'left' ? -force : f.dir === 'right' ? force : 0,
+          y: f.dir === 'up' ? -force : 0,
+        });
+      }
+    }
+  }
+
+  /** A moving line that crosses a rope cuts it. */
+  function cutRopes() {
+    for (const w of entities.weights) {
+      if (!w.rope) continue;
+      const a = w.rope.pointA;
+      const b = w.body.position;
+      for (const s of entities.strokes) {
+        if (s.body.speed < 1.8) continue;
+        let hit = false;
+        if (s.shape === 'circle') {
+          hit = distanceToSegment(s.body.position, a, b) < s.radius;
+        } else {
+          const cos = Math.cos(s.body.angle);
+          const sin = Math.sin(s.body.angle);
+          const pts = s.localPoints.map((p) => ({
+            x: s.body.position.x + p.x * cos - p.y * sin,
+            y: s.body.position.y + p.x * sin + p.y * cos,
+          }));
+          hit = pts.some((p, i) => i > 0 && segmentsCross(pts[i - 1], p, a, b));
+        }
+        if (!hit) continue;
+        World.remove(world, w.rope);
+        w.rope = null;
+        callbacks.onRopeCut?.(w, { x: b.x + (a.x - b.x) * 0.3, y: b.y + (a.y - b.y) * 0.3 });
+        break;
+      }
+    }
+  }
+
   function damageCrate(crate, dmg, impactPoint, normal) {
     if (!crate || crate.shattered || !crate.body) return;
     crate.hp = (crate.hp ?? 2) - dmg;
@@ -470,8 +689,7 @@ export function createPhysicsWorld(callbacks = {}) {
 
     if (rel >= threshold && !isActive) {
       veggie.wobble = 1;
-      veggie.squash = Math.min(1, rel / 8);
-      callbacks.onVeggieSmash?.(veggie, otherMeta?.kind || 'env', impactPoint, rel, normal);
+      strikeVeggie(veggie, otherMeta?.kind || 'env', impactPoint, rel, normal, isAnvil ? 2 : 1);
       return;
     }
 
@@ -486,7 +704,7 @@ export function createPhysicsWorld(callbacks = {}) {
     if (isActive && heavy && otherBody && !otherBody.isStatic) {
       if (rel >= (isAnvil ? 2.2 : 2.9)) {
         veggie.wobble = 1;
-        callbacks.onVeggieSmash?.(veggie, otherMeta?.kind || 'stroke', impactPoint, rel, normal);
+        strikeVeggie(veggie, otherMeta?.kind || 'stroke', impactPoint, rel, normal, isAnvil ? 2 : 1);
         return;
       }
       // Heavy object resting directly on top of veggie
@@ -501,11 +719,11 @@ export function createPhysicsWorld(callbacks = {}) {
           callbacks.onVeggieSqueak?.(veggie, veggie.crushRatio);
         }
         if (veggie.crushAccum >= 12) {
-          callbacks.onVeggieSmash?.(veggie, 'crush', impactPoint, 2.5, { x: 0, y: 1 });
+          strikeVeggie(veggie, 'crush', impactPoint, 2.5, { x: 0, y: 1 }, isAnvil ? 2 : 1);
         }
       }
     } else if (isActive && !heavy && rel >= 3.2) {
-      callbacks.onVeggieSmash?.(veggie, 'env', impactPoint, rel, normal);
+      strikeVeggie(veggie, 'env', impactPoint, rel, normal);
     }
   }
 
@@ -548,6 +766,7 @@ export function createPhysicsWorld(callbacks = {}) {
   function loadLevel(levelDef, alreadyCollectedIndices = [], worldMaterial = 'wood') {
     clearDynamicWorld();
     simTime = 0;
+    stepCount = 0;
     accumulator = 0;
     prevPoses.clear();
     defaultMaterial = worldMaterial || 'wood';
@@ -572,7 +791,8 @@ export function createPhysicsWorld(callbacks = {}) {
       const body = Bodies.rectangle(p.x, p.y, p.w, p.h, {
         isStatic: true,
         angle: angleRad,
-        friction: p.friction ?? 0.65,
+        friction: p.oil ? 0.001 : p.friction ?? 0.65,
+        frictionStatic: p.oil ? 0 : 0.5,
         restitution: p.restitution ?? 0.12,
         chamfer: { radius: Math.min(8, p.h * 0.3) },
         label: 'platform',
@@ -585,12 +805,71 @@ export function createPhysicsWorld(callbacks = {}) {
         h: p.h,
         angle: angleRad,
         style: p.style || defaultMaterial || 'wood',
+        glass: !!p.glass,
+        oil: !!p.oil,
+        broken: false,
         body,
-        decals: [],
+        dip: 0,
+        dipVel: 0,
       };
       body.plugin = { meta };
+      body.collisionFilter = { ...SCENERY_FILTER };
       entities.platforms.push(meta);
       World.add(world, body);
+    }
+
+    // Upright knives
+    for (const b of levelDef.blades || []) {
+      const h = b.h || 26;
+      const body = Bodies.rectangle(b.x, b.y, b.w, h, { isStatic: true, friction: 0.5, label: 'blade' });
+      const meta = { kind: 'blade', x: b.x, y: b.y, w: b.w, h, body, stains: 0 };
+      body.plugin = { meta };
+      body.collisionFilter = { ...SCENERY_FILTER };
+      entities.blades.push(meta);
+      World.add(world, body);
+    }
+
+    // Fans
+    for (const f of levelDef.fans || []) {
+      const body = Bodies.rectangle(f.x, f.y, 44, 44, { isStatic: true, chamfer: { radius: 10 }, label: 'fan' });
+      const meta = {
+        kind: 'fan',
+        x: f.x,
+        y: f.y,
+        w: 44,
+        h: 44,
+        dir: f.dir,
+        range: f.range,
+        power: f.power,
+        zone: getFanZone(f),
+        body,
+      };
+      body.plugin = { meta };
+      body.collisionFilter = { ...SCENERY_FILTER };
+      entities.fans.push(meta);
+      World.add(world, body);
+    }
+
+    // Weights hanging from ropes
+    for (const w of levelDef.weights || []) {
+      const radius = w.r || 22;
+      const body = Bodies.circle(w.x, w.y, radius, {
+        density: 0.0105,
+        friction: 0.6,
+        restitution: 0.06,
+        label: 'weight',
+      });
+      const rope = Constraint.create({
+        pointA: { x: w.x, y: w.anchorY },
+        bodyB: body,
+        length: w.y - w.anchorY,
+        stiffness: 0.9,
+        damping: 0.05,
+      });
+      const meta = { kind: 'weight', radius, body, rope, anchor: { x: w.x, y: w.anchorY } };
+      body.plugin = { meta };
+      entities.weights.push(meta);
+      World.add(world, [body, rope]);
     }
 
     // Moving platforms
@@ -647,6 +926,7 @@ export function createPhysicsWorld(callbacks = {}) {
         body,
       };
       body.plugin = { meta };
+      body.collisionFilter = { ...SCENERY_FILTER };
       entities.jellies.push(meta);
       World.add(world, body);
     }
@@ -752,7 +1032,9 @@ export function createPhysicsWorld(callbacks = {}) {
 
     // Veggies (tomato, onion, chili)
     for (const v of levelDef.veggies || []) {
-      const radius = v.type === 'chili' ? 21 : v.type === 'onion' ? 23 : 24;
+      const radius = VEGGIE_RADIUS[v.type] || VEGGIE_RADIUS.tomato;
+      const trait = TRAITS[v.type] && (levelDef.lively || 0) & TRAITS[v.type].flag ? TRAITS[v.type].name : null;
+      const hp = v.type === 'pumpkin' ? 3 : trait === 'peel' ? 2 : 1;
       const body = Bodies.circle(v.x, v.y, radius, {
         density: 0.0014,
         friction: 0.45,
@@ -763,12 +1045,16 @@ export function createPhysicsWorld(callbacks = {}) {
         kind: 'veggie',
         type: v.type || 'tomato',
         radius,
+        trait,
+        hp,
+        maxHp: hp,
         smashed: false,
         inSoup: false,
         escaped: false,
         scared: 0,
         wobble: 0,
         squash: 0,
+        squashVel: 0,
         bruise: 0,
         hitFlash: 0,
         crushAccum: 0,
@@ -876,6 +1162,11 @@ export function createPhysicsWorld(callbacks = {}) {
     entities.bombs = [];
     entities.coins = [];
     entities.strokes = [];
+    entities.debris = [];
+    entities.weights = [];
+    entities.fans = [];
+    entities.blades = [];
+    pendingBlasts = [];
     entities.sideWalls = [leftWall, rightWall];
     World.add(world, [leftWall, rightWall]);
   }
@@ -1036,10 +1327,55 @@ export function createPhysicsWorld(callbacks = {}) {
     return meta;
   }
 
+  /** Adds a tumbling piece. Velocity is in px per second. */
+  function spawnDebris({ x, y, vx, vy, w, h, round = false, rot = 0, vrot = 0, life = 4 }) {
+    const options = {
+      density: 0.0008,
+      friction: 0.4,
+      frictionAir: 0.008,
+      restitution: 0.38,
+      angle: rot,
+      collisionFilter: { ...DEBRIS_FILTER },
+      label: 'debris',
+    };
+    const body = round
+      ? Bodies.circle(x, y, w / 2, options)
+      : Bodies.rectangle(x, y, w, h, { ...options, chamfer: { radius: Math.min(w, h) * 0.3 } });
+    Body.setVelocity(body, { x: vx * FIXED_STEP, y: vy * FIXED_STEP });
+    Body.setAngularVelocity(body, vrot * FIXED_STEP);
+    const meta = { kind: 'debris', body, life, maxLife: life };
+    body.plugin = { meta };
+    entities.debris.push(meta);
+    World.add(world, body);
+    while (entities.debris.length > MAX_DEBRIS) removeDebris(entities.debris[0]);
+    return meta;
+  }
+
+  function removeDebris(piece) {
+    entities.debris = entities.debris.filter((d) => d !== piece);
+    World.remove(world, piece.body);
+    piece.life = 0;
+  }
+
+  /** Damped spring used for purely visual wobble. */
+  function settleSpring(meta, posKey, velKey, stiffness, damping, dtSec) {
+    const pos = meta[posKey] || 0;
+    const vel = meta[velKey] || 0;
+    if (pos === 0 && vel === 0) return;
+    const nextVel = (vel - pos * stiffness * dtSec) * Math.exp(-damping * dtSec);
+    meta[velKey] = nextVel;
+    meta[posKey] = pos + nextVel * dtSec;
+    if (Math.abs(meta[posKey]) < 0.002 && Math.abs(nextVel) < 0.02) {
+      meta[posKey] = 0;
+      meta[velKey] = 0;
+    }
+  }
+
   function removeVeggie(veggie) {
     if (!veggie || veggie.smashed) return;
     veggie.smashed = true;
     if (veggie.body) {
+      if (veggie.trait === 'blast' && !veggie.inSoup) pendingBlasts.push({ ...veggie.body.position });
       World.remove(world, veggie.body);
       veggie.body = null;
     }
@@ -1078,13 +1414,13 @@ export function createPhysicsWorld(callbacks = {}) {
       const dist = Math.hypot(dx, dy);
       if (dist < blastRadius * 0.88) {
         const len = dist || 1;
-        callbacks.onVeggieSmash?.(
-          v,
-          'bomb',
-          { x: v.body.position.x, y: v.body.position.y },
-          7.5,
-          { x: dx / len, y: dy / len }
-        );
+        strikeVeggie(v, 'bomb', { x: v.body.position.x, y: v.body.position.y }, 7.5, { x: dx / len, y: dy / len }, 2);
+      }
+    }
+
+    for (const p of entities.platforms) {
+      if (p.glass && pointInOrientedRect(bx, by, p.x, p.y, p.w, p.h, p.angle, blastRadius * 0.6)) {
+        breakGlass(p, { x: Math.max(p.x - p.w / 2, Math.min(p.x + p.w / 2, bx)), y: p.y });
       }
     }
 
@@ -1142,8 +1478,10 @@ export function createPhysicsWorld(callbacks = {}) {
     accumulator += dtSec;
     while (accumulator >= FIXED_STEP - 1e-9) {
       accumulator = Math.max(0, accumulator - FIXED_STEP);
+      callbacks.onBeforeStep?.(stepCount);
       rememberPoses();
       fixedStep(FIXED_STEP);
+      stepCount += 1;
     }
   }
 
@@ -1223,7 +1561,10 @@ export function createPhysicsWorld(callbacks = {}) {
       }
     }
 
+    blowFans();
     Engine.update(engine, dtSec * 1000);
+    cutRopes();
+    for (const blast of pendingBlasts.splice(0)) chiliBlast(blast);
 
     // Fall whistle for heavy fast-falling strokes (once per stroke) & flash decay
     for (const s of entities.strokes) {
@@ -1237,6 +1578,14 @@ export function createPhysicsWorld(callbacks = {}) {
         callbacks.onFallWhistle?.(speed);
       }
     }
+
+    for (const piece of [...entities.debris]) {
+      piece.life -= dtSec;
+      if (piece.life <= 0 || piece.body.position.y > STAGE_H + 60) removeDebris(piece);
+    }
+    for (const p of entities.platforms) settleSpring(p, 'dip', 'dipVel', 900, 14, dtSec);
+    for (const v of entities.veggies) settleSpring(v, 'squash', 'squashVel', 520, 11, dtSec);
+    for (const e of entities.eggs) settleSpring(e, 'squash', 'squashVel', 620, 13, dtSec);
 
     // Decay no-draw zone block pulse feedback
     for (const z of entities.noDrawZones) {
@@ -1295,7 +1644,7 @@ export function createPhysicsWorld(callbacks = {}) {
           }
         }
       }
-      for (const c of entities.crates) {
+      for (const c of [...entities.crates, ...entities.weights]) {
         if (c.shattered || !c.body) continue;
         const speed = Math.hypot(c.body.velocity.x, c.body.velocity.y);
         if (speed < 1.1) continue;
@@ -1322,6 +1671,7 @@ export function createPhysicsWorld(callbacks = {}) {
           ty = dy / (dist || 1);
         }
       }
+      if (v.trait === 'runner') updateRunner(v, threat, tx);
       const prevScared = v.scared;
       v.scared = v.scared + (threat - v.scared) * Math.min(1, dtSec * 10);
       if (prevScared < 0.6 && v.scared >= 0.6 && simTime - (v.lastGulpAt ?? -10) >= 2.0) {
@@ -1416,8 +1766,11 @@ export function createPhysicsWorld(callbacks = {}) {
       return 'nodraw';
     }
 
-    for (const p of entities.platforms) {
-      if (pointInOrientedRect(x, y, p.x, p.y, p.w, p.h, p.angle, margin)) return 'object';
+    for (const p of [...entities.platforms, ...entities.blades, ...entities.fans]) {
+      if (!p.broken && pointInOrientedRect(x, y, p.x, p.y, p.w, p.h, p.angle || 0, margin)) return 'object';
+    }
+    for (const w of entities.weights) {
+      if (Math.hypot(x - w.body.position.x, y - w.body.position.y) < w.radius + margin) return 'object';
     }
     for (const mp of entities.movingPlatforms) {
       if (pointInOrientedRect(x, y, mp.x, mp.y, mp.w, mp.h, 0, margin)) return 'object';
@@ -1473,6 +1826,9 @@ export function createPhysicsWorld(callbacks = {}) {
     for (const s of entities.seesaws) {
       if (s.body && Math.abs(s.body.angularVelocity || 0) > 0.035) return true;
     }
+    for (const w of entities.weights) {
+      if (w.body.speed > 0.32) return true;
+    }
     return false;
   }
 
@@ -1494,6 +1850,7 @@ export function createPhysicsWorld(callbacks = {}) {
     createStrokeBody,
     undoLastStroke,
     removeVeggie,
+    spawnDebris,
     triggerBombExplosion,
     step,
     withInterpolatedPoses,
@@ -1502,5 +1859,6 @@ export function createPhysicsWorld(callbacks = {}) {
     isPointBlocked,
     hasDynamicMotion,
     getSimTime: () => simTime,
+    getStepCount: () => stepCount,
   };
 }

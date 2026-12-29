@@ -554,6 +554,57 @@ class AudioEngine {
     this.blockedBonk();
   }
 
+  /** Bright filtered noise plus ringing partials; the base for glass, rope and knife sounds. */
+  playSnap(key, { noiseHz, noiseQ = 1, noiseGain, noiseDur, partials = [], ring = 0.2, ringGain = 0.05, glide = 1, buzz }) {
+    if (this.isMuted()) return;
+    const ctx = this.ensureContext();
+    if (!ctx || !this.pinkNoiseBuffer || !this.canPlay(key, 0.06)) return;
+    const now = ctx.currentTime;
+
+    const src = ctx.createBufferSource();
+    src.buffer = this.pinkNoiseBuffer;
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.value = this.randPitch(noiseHz, 0.08);
+    filter.Q.value = noiseQ;
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(noiseGain, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + noiseDur);
+    src.connect(filter);
+    filter.connect(gain);
+    this.connectToBus(gain, this.foleyBus, 0, 0.2);
+    src.start(now, Math.random() * 0.3, noiseDur + 0.02);
+
+    partials.forEach((hz, i) => {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      const at = now + i * 0.012;
+      const pitch = this.randPitch(hz, 0.05);
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(pitch, at);
+      osc.frequency.exponentialRampToValueAtTime(pitch * glide, at + ring);
+      g.gain.setValueAtTime(ringGain, at);
+      g.gain.exponentialRampToValueAtTime(0.001, at + ring);
+      osc.connect(g);
+      this.connectToBus(g, this.foleyBus, 0, 0.25);
+      osc.start(at);
+      osc.stop(at + ring + 0.02);
+    });
+    if (buzz) this.vibrate(buzz);
+  }
+
+  glassBreak() {
+    this.playSnap('glassBreak', { noiseHz: 5200, noiseQ: 0.6, noiseGain: 0.75, noiseDur: 0.28, partials: [2350, 3120, 4180, 5320], ring: 0.32, buzz: [18, 12, 24] });
+  }
+
+  ropeSnap() {
+    this.playSnap('ropeSnap', { noiseHz: 1900, noiseQ: 1.4, noiseGain: 0.6, noiseDur: 0.06, partials: [240], ring: 0.22, ringGain: 0.16, glide: 0.45, buzz: 16 });
+  }
+
+  bladeSlice() {
+    this.playSnap('bladeSlice', { noiseHz: 6400, noiseQ: 2.2, noiseGain: 0.6, noiseDur: 0.13, partials: [3400], ring: 0.24, ringGain: 0.035, glide: 1.12, buzz: 18 });
+  }
+
   // 4. Subtle crisp warning chime when ink crosses below 25%
   inkLowTick() {
     if (this.isMuted()) return;

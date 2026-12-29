@@ -1868,3 +1868,14 @@ body {
     background: linear-gradient(rgba(70, 40, 60, 0.12), rgba(70, 40, 60, 0.12)), var(--world-floor, var(--cream));
   }
 }
+
+/* Retry, replay/share and map fit on one row */
+.modal-win .modal-action-row {
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.modal-win .modal-action-row .btn-3d {
+  font-size: 12.5px;
+  padding: 11px 4px;
+}

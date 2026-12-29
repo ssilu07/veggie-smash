@@ -1,8 +1,12 @@
 import './style.css';
-import { createPhysicsWorld, detectClosedCircle, getStrokeMaterial, STAGE_W, STAGE_H, STROKE_WIDTH } from './physics.js';
+import { Capacitor } from '@capacitor/core';
+import { App } from '@capacitor/app';
+import { createPhysicsWorld, detectClosedCircle, getStrokeMaterial, LIVELY, STAGE_W, STAGE_H, STROKE_WIDTH } from './physics.js';
 import { LEVELS, WORLDS, getLevelById, getWorldForLevel } from './levels.js';
 import { BRUSH_SKINS, getSkinById, renderStyledStroke } from './skins.js';
 import { drawFace, drawVeggieBody, getVeggieLook } from './veggies.js';
+import { drawBlades, drawFan, drawGlassPane, drawOilCoat, drawWeight } from './mechanics-art.js';
+import { recordCanvas, shareClip } from './share.js';
 import { storage } from './storage.js';
 import { audio } from './audio.js';
 import {
@@ -82,7 +86,12 @@ let isDrawing = false;
 let activePointerId = null;
 let drawPoints = [];
 let inkBeforeStroke = 0;
+/** What happened this attempt, by physics step, so a win can be replayed. */
+let runLog = { events: [], winStep: 0 };
+let replay = null; // { next, recorder } while a replay is on screen
+let clip = null; // recorded video of the last replay
 let lastBlockedToastAt = 0;
+let lastDustAt = -1;
 
 let collectedCoinsThisRun = [];
 let comboCount = 0;
@@ -122,6 +131,8 @@ let cratePieces = [];
 let veggieChunks = [];
 let soupArcs = [];
 let blockedPulses = [];
+let splats = []; // veggies caught mid-squash, about to burst
+let drips = [];
 let activeWorldTab = 0;
 
 // ==================== PHYSICS WORLD ====================
@@ -147,6 +158,11 @@ const physics = createPhysicsWorld({
   onFallWhistle: (speed) => audio.fallWhistle(speed),
   onVeggieGulp: () => audio.veggieGulp(),
   onWoodThud: (intensity) => audio.materialThud(currentWorld?.material || 'wood', intensity),
+  onVeggieHurt: handleVeggieHurt,
+  onChiliBlast: handleChiliBlast,
+  onRopeCut: handleRopeCut,
+  onGlassBreak: handleGlassBreak,
+  onBeforeStep: playReplayEvents,
 });
 
 // ==================== CANVAS DPR SETUP ====================
@@ -287,22 +303,34 @@ function computeStars() {
   return 1;
 }
 
+/** One-time introductions, shown the first time a level contains each thing. */
+const TIPS = [
+  { id: 'pumpkin', text: '👑 BOSS! The Pumpkin King takes 3 hits', has: (l) => l.veggies.some((v) => v.type === 'pumpkin') },
+  { id: 'rope', text: '✂️ Draw a line across the rope to cut it', has: (l) => l.weights?.length },
+  { id: 'glass', text: '🪟 Glass breaks under a heavy hit', has: (l) => l.platforms.some((p) => p.glass) },
+  { id: 'blades', text: '🔪 Push veggies onto the knives', has: (l) => l.blades?.length },
+  { id: 'oil', text: '🛢️ Oil is slippery. Everything slides!', has: (l) => l.platforms.some((p) => p.oil) },
+  { id: 'fan', text: '💨 Fans blow your drawings around', has: (l) => l.fans?.length },
+  { id: 'blast', text: '🌶️ Chilies explode when they pop', has: (l) => l.lively & LIVELY.blast && l.veggies.some((v) => v.type === 'chili') },
+  { id: 'peel', text: '🧅 Onions peel first, then crunch', has: (l) => l.lively & LIVELY.peel && l.veggies.some((v) => v.type === 'onion') },
+  { id: 'runner', text: '🍅 Tomatoes run from danger now!', has: (l) => l.lively & LIVELY.runner && l.veggies.some((v) => v.type === 'tomato') },
+];
+
+function showLevelTip() {
+  const seen = storage.state.seenTips || [];
+  const tip = TIPS.find((t) => !seen.includes(t.id) && t.has(currentLevel));
+  if (tip) {
+    storage.state.seenTips = [...seen, tip.id];
+    storage.save();
+    showToast(tip.text, 3000);
+  } else if (physics.entities.eggs.length > 0) {
+    showToast('🥚 Save the Egg! Don\'t break it!', 2200);
+  }
+}
+
 // ==================== LEVEL LOADING ====================
-function startLevel(levelId, keepHint = false) {
-  currentLevelId = Math.max(1, Math.min(LEVELS.length, levelId));
-  currentLevel = getLevelById(currentLevelId);
-  currentWorld = getWorldForLevel(currentLevel);
-  document.documentElement.style.setProperty('--world-floor', currentWorld.bgBottom || '#FCE8CD');
-
-  ambientBg.style.background = currentWorld.backdropCss || 'radial-gradient(circle at 20% 20%, #FFE6C7 0%, #F4CEAA 45%, #D9A782 100%)';
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', currentWorld.bgTop || '#FFF8EB');
-
-  inkMax = currentLevel.inkBudget;
-  inkRemaining = inkMax;
-  inkLowWarned = false;
-  extraInkUsed = false;
-  hasDrawnThisAttempt = false;
-  showHint = keepHint || currentLevel.id <= FREE_HINT_LEVELS;
+/** Clears everything that belongs to one attempt, including effects on screen. */
+function resetAttempt() {
   settleCountdown = 0;
   stillTimer = 0;
   winDelayTimer = 0;
@@ -339,13 +367,34 @@ function startLevel(levelId, keepHint = false) {
   veggieChunks = [];
   soupArcs = [];
   blockedPulses = [];
+  splats = [];
+  drips = [];
   if (coinRollRaf) cancelAnimationFrame(coinRollRaf);
+}
+
+function startLevel(levelId, keepHint = false) {
+  if (replay) stopReplay();
+  runLog = { events: [], winStep: 0 };
+  clip = null;
+  currentLevelId = Math.max(1, Math.min(LEVELS.length, levelId));
+  currentLevel = getLevelById(currentLevelId);
+  currentWorld = getWorldForLevel(currentLevel);
+  document.documentElement.style.setProperty('--world-floor', currentWorld.bgBottom || '#FCE8CD');
+
+  ambientBg.style.background = currentWorld.backdropCss || 'radial-gradient(circle at 20% 20%, #FFE6C7 0%, #F4CEAA 45%, #D9A782 100%)';
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', currentWorld.bgTop || '#FFF8EB');
+
+  inkMax = currentLevel.inkBudget;
+  inkRemaining = inkMax;
+  inkLowWarned = false;
+  extraInkUsed = false;
+  hasDrawnThisAttempt = false;
+  showHint = keepHint || currentLevel.id <= FREE_HINT_LEVELS;
+  resetAttempt();
 
   const alreadyCollected = storage.state.collectedCoins[currentLevel.id] || [];
   physics.loadLevel(currentLevel, alreadyCollected, currentWorld.material || 'wood');
-  if (!keepHint && physics.entities.eggs && physics.entities.eggs.length > 0) {
-    showToast('🥚 Save the Egg! Don\'t break it!', 2200);
-  }
+  if (!keepHint) showLevelTip();
 
   closeAllModals();
   titleScreen.classList.add('hidden');
@@ -372,6 +421,113 @@ function goHome() {
   refreshTitleMeta();
 }
 
+// ==================== REPLAY ====================
+const REPLAY_LEAD_STEPS = 34; // how long before a line lands it is seen being drawn
+const REPLAY_TAIL_STEPS = 85; // how long to linger after the last smash
+
+/** Physics is deterministic, so replaying the same lines at the same steps repeats the run. */
+function startReplay() {
+  if (screen !== 'won' || !runLog.events.length) return;
+  audio.uiClick();
+  resetAttempt();
+  confetti = [];
+  physics.loadLevel(currentLevel, [], currentWorld.material || 'wood');
+  closeAllModals();
+  hud.classList.add('hidden');
+  toolDock?.classList.add('hidden');
+  replay = { next: 0, recorder: recordCanvas(canvas) };
+  screen = 'playing';
+}
+
+function playReplayEvents(step) {
+  if (!replay) return;
+  while (replay.next < runLog.events.length && runLog.events[replay.next].step === step) {
+    const evt = runLog.events[replay.next++];
+    if (evt.undo) {
+      physics.undoLastStroke();
+    } else {
+      physics.createStrokeBody(evt.points, evt.skinId, 0, evt.material);
+      audio.dropWhoosh(140);
+    }
+  }
+}
+
+/** Skips the waiting, then slows right down as the last hit lands. */
+function getReplaySpeed() {
+  const step = physics.getStepCount();
+  const next = runLog.events[replay.next];
+  const toWin = runLog.winStep - step;
+  if (toWin <= 24 && toWin > -4) return 0.32;
+  if (next && next.step - step > REPLAY_LEAD_STEPS) return 4;
+  return 1;
+}
+
+function drawReplayOverlay() {
+  const next = runLog.events[replay.next];
+  const wait = next ? next.step - physics.getStepCount() : Infinity;
+  if (next?.points && wait <= REPLAY_LEAD_STEPS) {
+    const mat = getStrokeMaterial(next.material);
+    const shown = Math.ceil(next.points.length * Math.min(1, 1 - (wait - 4) / REPLAY_LEAD_STEPS));
+    if (shown > 1) {
+      renderStyledStroke(ctx, next.points.slice(0, shown), STROKE_WIDTH * mat.widthScale, mat.overrideSkin || getSkinById(next.skinId), globalTime, true);
+    }
+  }
+  ctx.save();
+  ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = OUTLINE;
+  ctx.lineWidth = 6;
+  ctx.fillStyle = '#FFFFFF';
+  ctx.font = '700 26px Fredoka, Nunito, sans-serif';
+  ctx.strokeText('VEGGIE SMASH', STAGE_W / 2, 46);
+  ctx.fillText('VEGGIE SMASH', STAGE_W / 2, 46);
+  ctx.font = '700 17px Fredoka, Nunito, sans-serif';
+  ctx.lineWidth = 5;
+  ctx.fillStyle = '#FFD147';
+  ctx.strokeText(`LEVEL ${currentLevel.id}`, STAGE_W / 2, 72);
+  ctx.fillText(`LEVEL ${currentLevel.id}`, STAGE_W / 2, 72);
+  ctx.restore();
+}
+
+/** Ends playback and resolves with the recorded clip, if there is one. */
+function stopReplay() {
+  const { recorder } = replay;
+  replay = null;
+  return recorder ? recorder.stop() : Promise.resolve(null);
+}
+
+async function finishReplay({ keepClip = true } = {}) {
+  if (!replay) return;
+  const pending = stopReplay();
+  const levelId = currentLevel.id;
+  screen = 'won';
+  hud.classList.remove('hidden');
+  modalWin.classList.remove('hidden');
+  updateHud();
+  const recorded = await pending;
+  if (keepClip && screen === 'won' && currentLevel.id === levelId) {
+    clip = recorded;
+    updateClipButton();
+  }
+}
+
+function updateClipButton() {
+  document.getElementById('btn-win-clip').textContent = clip ? '📤 SHARE' : '🎬 REPLAY';
+}
+
+function undoStroke() {
+  if (screen !== 'playing' || replay || pendingFailReason) return;
+  const refunded = physics.undoLastStroke();
+  if (refunded <= 0) return;
+  runLog.events.push({ step: physics.getStepCount(), undo: true });
+  audio.tabSwitch();
+  inkRemaining = Math.min(inkMax, inkRemaining + refunded);
+  if (inkRemaining / inkMax >= 0.25) inkLowWarned = false;
+  strokeCountThisRun = Math.max(0, strokeCountThisRun - 1);
+  settleCountdown = 0;
+  updateHud();
+}
+
 function closeAllModals() {
   modalWin.classList.add('hidden');
   modalFail.classList.add('hidden');
@@ -383,13 +539,16 @@ function closeAllModals() {
 
 // ==================== PHYSICS EVENT CALLBACKS ====================
 const PANIC_LINES = ['NO!', 'OH!', 'WAIT!', 'PLS!', 'EEP!', 'HELP!', 'RUN!'];
+const TAUNT_LINES = ['HA HA!', 'MISSED!', 'TOO EASY!', 'NICE TRY!', 'STILL HERE!'];
+const RELIEF_LINES = ['PHEW!', 'SO CLOSE!', 'THANKS!'];
+const pickLine = (lines) => lines[Math.floor(Math.random() * lines.length)];
 
 function spawnSpeechBubble(veggie, forcedText = null) {
   if (!veggie || veggie.smashed || !veggie.body) return;
   const now = globalTime;
   if (!forcedText && now - (veggie.lastBubbleAt || -10) < 2.2) return;
   veggie.lastBubbleAt = now;
-  const text = forcedText || PANIC_LINES[Math.floor(Math.random() * PANIC_LINES.length)];
+  const text = forcedText || pickLine(PANIC_LINES);
   // Avoid duplicate bubbles stacked on the same veggie
   speechBubbles = speechBubbles.filter((b) => b.veggie !== veggie);
   speechBubbles.push({
@@ -449,14 +608,14 @@ function registerCombo(x, y) {
       audio.comboNote(comboCount);
     }
     spawnPopup(x, y - 34, `COMBO ×${comboCount}!`, '#F5A623', 1.18);
-    if (hudComboPill) {
+    if (hudComboPill && !replay) {
       hudComboPill.textContent = `×${comboCount}`;
       hudComboPill.classList.remove('hidden');
       hudComboPill.style.animation = 'none';
       void hudComboPill.offsetWidth;
       hudComboPill.style.animation = '';
     }
-    const done = storage.recordBountyEvent('combo', 1);
+    const done = replay ? [] : storage.recordBountyEvent('combo', 1);
     done.forEach((b) => showToast(`BOUNTY DONE: ${b.label} (+${b.rewardCoins}◆)`, 2200));
   }
 }
@@ -465,6 +624,7 @@ function handleVeggieSmash(veggie, source, impactPoint, rel = 4, normal = { x: 0
   if (veggie.smashed || screen !== 'playing') return;
   const x = veggie.body ? veggie.body.position.x : impactPoint.x;
   const y = veggie.body ? veggie.body.position.y : impactPoint.y;
+  const angle = veggie.body?.angle ?? 0;
 
   physics.removeVeggie(veggie);
   const isFinalHit = getRemainingVeggieCount() === 0 && !pendingFailReason;
@@ -476,30 +636,208 @@ function handleVeggieSmash(veggie, source, impactPoint, rel = 4, normal = { x: 0
   spawnShockwave(x, y, isFinalHit ? 96 : source === 'bomb' ? 88 : 54, veggie.type === 'onion' ? '#D67CE8' : veggie.type === 'chili' ? '#FF7A2F' : '#FF5A5A');
 
   const isCrush = source === 'crush';
-  if (veggie.type === 'tomato') {
-    audio.tomatoSplat(isFinalHit ? Math.max(rel, 8) : rel, comboCount);
-    spawnDirectionalBurst(x, y, normal, '#FF3E3E', '#FF8F8F', '#FFF0B3', isFinalHit ? 34 : 26);
-    spawnVeggieChunks(x, y, 'tomato', normal);
-    spawnPopup(x, y, isCrush ? 'SQUISHED!' : 'SPLAT!', '#FF4D4F', isFinalHit ? 1.28 : isCrush ? 1.18 : 1.08);
-    stampDecal(x, y, '#E63232', '#991B1B', '#FFF0B3');
-  } else if (veggie.type === 'onion') {
-    audio.onionCrunch(isFinalHit ? Math.max(rel, 8) : rel, comboCount);
-    spawnDirectionalBurst(x, y, normal, '#B85AC8', '#F2B8FF', '#FFF5FF', isFinalHit ? 32 : 24);
-    spawnVeggieChunks(x, y, 'onion', normal);
-    spawnPopup(x, y, isCrush ? 'SQUISHED!' : 'CRUNCH!', '#B052D1', isFinalHit ? 1.28 : isCrush ? 1.18 : 1.05);
-    stampDecal(x, y, '#A34DB8', '#6B2A7A', '#FFF5FF');
-  } else {
-    audio.chiliSizzle(isFinalHit ? Math.max(rel, 8) : rel, comboCount);
-    spawnDirectionalBurst(x, y, normal, '#FF5D2A', '#FFD147', '#3B3B45', isFinalHit ? 34 : 26);
-    spawnVeggieChunks(x, y, 'chili', normal);
-    spawnPopup(x, y, isCrush ? 'SQUISHED!' : 'SPICY!', '#FF6B2B', isFinalHit ? 1.28 : isCrush ? 1.18 : 1.1);
-    stampDecal(x, y, '#D9411E', '#8A230D', '#FFD147');
+  const juice = VEGGIE_JUICE[veggie.type] || VEGGIE_JUICE.tomato;
+  if (source === 'blade') {
+    audio.bladeSlice();
+    stainNearestBlade(x, juice.stain);
   }
+  audio[juice.sound](isFinalHit ? Math.max(rel, 8) : rel, comboCount);
+  // The body flattens for a few frames first, then bursts (see burstSplat)
+  splats.push({
+    type: veggie.type,
+    radius: veggie.radius,
+    x,
+    y,
+    angle,
+    normal,
+    juice,
+    count: isFinalHit ? 34 : 26,
+    text: isCrush ? 'SQUISHED!' : source === 'blade' ? 'SLICED!' : juice.text,
+    textScale: isFinalHit ? 1.28 : isCrush ? 1.18 : 1.08,
+    age: 0,
+  });
 
   if (isFinalHit) {
     triggerSlowMoFinalHit(x, y);
   }
+  relieveEggs(x, y);
   checkLevelProgress();
+}
+
+function stainNearestBlade(x, color) {
+  const blade = [...physics.entities.blades].sort((a, b) => Math.abs(a.x - x) - Math.abs(b.x - x))[0];
+  if (!blade) return;
+  blade.stains += 1;
+  blade.stainColor = color;
+}
+
+/** An egg that just had a close call relaxes; when the level is won they all dance. */
+function relieveEggs(x, y) {
+  const won = getRemainingVeggieCount() === 0;
+  for (const e of physics.entities.eggs) {
+    if (e.cracked || !e.body) continue;
+    const near = Math.hypot(e.body.position.x - x, e.body.position.y - y) < 170;
+    if (won) {
+      e.dancing = true;
+      spawnSpeechBubble(e, 'YAY!');
+    } else if (near) {
+      e.happyUntil = globalTime + 1.5;
+      spawnSpeechBubble(e, pickLine(RELIEF_LINES));
+    }
+  }
+}
+
+function handleVeggieHurt(veggie, impactPoint, normal) {
+  if (screen !== 'playing') return;
+  const { x, y } = veggie.body.position;
+  const juice = VEGGIE_JUICE[veggie.type];
+  hitstopTimer = Math.max(hitstopTimer, 0.03);
+  shakeMag = Math.max(shakeMag, veggie.type === 'pumpkin' ? 10 : 6);
+  spawnDirectionalBurst(impactPoint.x, impactPoint.y, normal, juice.main, juice.light, juice.seed, 12);
+  spawnShockwave(impactPoint.x, impactPoint.y, 46, juice.main);
+  if (veggie.type === 'pumpkin') {
+    audio.crateCrack();
+    audio.tomatoSplat(3, 1);
+    spawnPopup(x, y - 46, veggie.hp === 1 ? 'ONE MORE!' : `${veggie.hp} LEFT!`, '#FF9726', 1.05);
+  } else {
+    audio.onionCrunch(3, 1);
+    spawnVeggieChunks(x, y, 'peel', normal);
+    spawnPopup(x, y - 22, 'PEELED!', juice.textColor, 0.95);
+  }
+  spawnSpeechBubble(veggie, 'OUCH!');
+}
+
+function handleChiliBlast(x, y, radius) {
+  if (screen !== 'playing') return;
+  registerChainEvent(x, y);
+  shakeMag = Math.max(shakeMag, 11);
+  spawnShockwave(x, y, radius, '#FF7A2F');
+  spawnExplosionBurst(x, y);
+}
+
+function handleRopeCut(weight, point) {
+  if (screen !== 'playing') return;
+  audio.ropeSnap();
+  shakeMag = Math.max(shakeMag, 3);
+  spawnJuiceBurst(point.x, point.y, '#D9B27A', '#F2DDB4', '#9A6B35', 9);
+  spawnPopup(point.x, point.y, 'SNIP!', '#D9984A', 0.9);
+}
+
+function handleGlassBreak(pane, point) {
+  if (screen !== 'playing') return;
+  audio.glassBreak();
+  registerChainEvent(point.x, point.y);
+  hitstopTimer = Math.max(hitstopTimer, 0.035);
+  shakeMag = Math.max(shakeMag, 8);
+  spawnShockwave(point.x, point.y, 70, '#BDEBFA');
+  spawnPopup(point.x, point.y - 16, 'CRASH!', '#4FB4D8', 1.05);
+  const count = Math.min(12, Math.round(pane.w / 15));
+  for (let i = 0; i < count; i++) {
+    const size = 9 + Math.random() * 7;
+    veggieChunks.push({
+      kind: 'glass_shard',
+      size,
+      piece: physics.spawnDebris({
+        x: pane.x - pane.w / 2 + (pane.w * (i + 0.5)) / count,
+        y: pane.y,
+        vx: (Math.random() - 0.5) * 220,
+        vy: -60 - Math.random() * 130,
+        w: size * 1.3,
+        h: size * 0.9,
+        rot: Math.random() * Math.PI * 2,
+        vrot: (Math.random() - 0.5) * 16,
+        life: 3 + Math.random(),
+      }),
+    });
+  }
+}
+
+const SPLAT_SQUASH_TIME = 0.075;
+const VEGGIE_JUICE = {
+  tomato: { sound: 'tomatoSplat', text: 'SPLAT!', textColor: '#FF4D4F', main: '#FF3E3E', light: '#FF8F8F', seed: '#FFF0B3', stain: '#E63232', rim: '#991B1B' },
+  onion: { sound: 'onionCrunch', text: 'CRUNCH!', textColor: '#B052D1', main: '#B85AC8', light: '#F2B8FF', seed: '#FFF5FF', stain: '#A34DB8', rim: '#6B2A7A' },
+  pumpkin: { sound: 'tomatoSplat', text: 'KING DOWN!', textColor: '#FF8A1F', main: '#FF9726', light: '#FFC46B', seed: '#FFF3C9', stain: '#E8740E', rim: '#9C4504' },
+  chili: { sound: 'chiliSizzle', text: 'SPICY!', textColor: '#FF6B2B', main: '#FF5D2A', light: '#FFD147', seed: '#3B3B45', stain: '#D9411E', rim: '#8A230D' },
+};
+
+function burstSplat(s) {
+  const { x, y, juice } = s;
+  spawnDirectionalBurst(x, y, s.normal, juice.main, juice.light, juice.seed, s.count);
+  spawnVeggieChunks(x, y, s.type, s.normal);
+  spawnPopup(x, y, s.text, juice.textColor, s.textScale);
+  stampDecal(x, y, juice.stain, juice.rim, juice.seed);
+  stainStrokes(x, y, juice);
+}
+
+/** Leaves juice on any drawn line close enough to be splashed. */
+function stainStrokes(x, y, juice) {
+  for (const s of physics.entities.strokes) {
+    const { position, angle } = s.body;
+    const cos = Math.cos(-angle);
+    const sin = Math.sin(-angle);
+    const lx = (x - position.x) * cos - (y - position.y) * sin;
+    const ly = (x - position.x) * sin + (y - position.y) * cos;
+    const spots = s.shape === 'circle'
+      ? [{ x: lx * 0.55, y: ly * 0.55 }]
+      : s.localPoints.filter((p) => Math.hypot(p.x - lx, p.y - ly) < 46);
+    s.stains ??= [];
+    for (const p of spots) {
+      if (Math.hypot(p.x, p.y) > (s.shape === 'circle' ? s.radius : Infinity)) continue;
+      s.stains.push({
+        x: p.x + (Math.random() - 0.5) * 6,
+        y: p.y + (Math.random() - 0.5) * 3,
+        rx: 4 + Math.random() * 5,
+        ry: 2.6 + Math.random() * 1.8,
+        color: Math.random() < 0.7 ? juice.stain : juice.light,
+      });
+    }
+    if (s.stains.length > 36) s.stains.splice(0, s.stains.length - 36);
+  }
+}
+
+function drawStrokeStains(s) {
+  if (!s.stains?.length) return;
+  ctx.globalAlpha = 0.88;
+  for (const st of s.stains) {
+    ctx.fillStyle = st.color;
+    ctx.beginPath();
+    ctx.ellipse(st.x, st.y, st.rx, st.ry, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
+
+/** A veggie pancaked along the direction it was hit from. */
+function drawSplat(s) {
+  const t = Math.min(1, s.age / SPLAT_SQUASH_TIME);
+  const flat = 1 - 0.62 * (1 - (1 - t) ** 2);
+  const dir = Math.atan2(s.normal.y, s.normal.x);
+  ctx.save();
+  ctx.translate(s.x + s.normal.x * s.radius * (1 - flat) * 0.6, s.y + s.normal.y * s.radius * (1 - flat) * 0.6);
+  ctx.rotate(dir);
+  ctx.scale(flat, 1 + (1 - flat) * 0.85);
+  ctx.rotate(s.angle - dir);
+  drawVeggieBody(ctx, s.type, s.radius);
+  drawFace(ctx, { type: s.type, scared: 1, time: globalTime });
+  ctx.restore();
+}
+
+function spawnDust(x, y, power = 1) {
+  const count = Math.round(6 + power * 8);
+  for (let i = 0; i < count; i++) {
+    const side = i % 2 === 0 ? 1 : -1;
+    const life = 0.35 + Math.random() * 0.4;
+    steamPuffs.push({
+      x: x + side * Math.random() * 14,
+      y: y - 2,
+      vx: side * (30 + Math.random() * 120 * power),
+      vy: -8 - Math.random() * 34,
+      r: 4 + Math.random() * 6 * power,
+      color: '#D9C6AA',
+      life,
+      maxLife: life,
+    });
+  }
 }
 
 function handleVeggieSqueak(veggie, ratio) {
@@ -525,17 +863,22 @@ function handleCrateShatter(crate, impactPoint, normal = { x: 0, y: -1 }) {
   for (let i = 0; i < 4; i++) {
     const angle = (Math.PI / 2) * i + (Math.random() - 0.5) * 0.6;
     const speed = 110 + Math.random() * 140;
+    const w = 22 + Math.random() * 8;
+    const h = 9 + Math.random() * 4;
     cratePieces.push({
-      x: impactPoint.x + (i % 2 === 0 ? -10 : 10),
-      y: impactPoint.y + (i < 2 ? -10 : 10),
-      vx: Math.cos(angle) * speed + normal.x * 95,
-      vy: Math.sin(angle) * speed - 90 + normal.y * 60,
-      w: 22 + Math.random() * 8,
-      h: 9 + Math.random() * 4,
-      rot: Math.random() * Math.PI * 2,
-      vrot: (Math.random() - 0.5) * 14,
-      life: 1.0,
-      maxLife: 1.0,
+      w,
+      h,
+      piece: physics.spawnDebris({
+        x: impactPoint.x + (i % 2 === 0 ? -10 : 10),
+        y: impactPoint.y + (i < 2 ? -10 : 10),
+        vx: Math.cos(angle) * speed + normal.x * 95,
+        vy: Math.sin(angle) * speed - 90 + normal.y * 60,
+        w,
+        h,
+        rot: Math.random() * Math.PI * 2,
+        vrot: (Math.random() - 0.5) * 14,
+        life: 3.4 + Math.random(),
+      }),
     });
   }
   spawnPopup(impactPoint.x, impactPoint.y - 10, 'SMASH!', '#D98A3A', 1.02);
@@ -588,6 +931,7 @@ function handleVeggieSoup(veggie, pot) {
   shakeMag = Math.max(shakeMag, 5);
 
   registerCombo(x, y);
+  relieveEggs(x, y);
   if (getRemainingVeggieCount() === 0 && !pendingFailReason) {
     triggerSlowMoFinalHit(x, y);
   }
@@ -615,11 +959,15 @@ function handleBounceStrokeHit(strokeMeta, otherBody, intensity, impactPoint) {
   spawnJuiceBurst(pt.x, pt.y, '#00E5B4', '#B9FFF0', '#009E82', 6);
 }
 
-function handleMaterialImpact(strokeMat, surfaceMat, intensity) {
+function handleMaterialImpact(strokeMat, surfaceMat, intensity, impactPoint) {
   if (screen !== 'playing') return;
   audio.materialImpact(strokeMat, surfaceMat, intensity);
   if (strokeMat === 'anvil' && intensity > 0.62) {
     shakeMag = Math.max(shakeMag, 5.2);
+  }
+  if (intensity > (strokeMat === 'anvil' ? 0.35 : 0.75) && globalTime - lastDustAt > 0.09) {
+    lastDustAt = globalTime;
+    spawnDust(impactPoint.x, impactPoint.y, strokeMat === 'anvil' ? 1.35 : 0.6);
   }
 }
 
@@ -667,11 +1015,13 @@ function handleBombExplode(bomb) {
 }
 
 function handleJellyBounce(jelly, intensity = 0.75) {
+  if (screen !== 'playing') return;
   audio.jellyBoing(intensity);
   spawnJuiceBurst(jelly.x, jelly.y - 8, jelly.color, '#FFFFFF', '#FFE6F6', 8);
 }
 
 function handleCoinCollect(coin) {
+  if (screen !== 'playing') return;
   const chainIdx = collectedCoinsThisRun.length;
   audio.coinPickup(chainIdx);
   collectedCoinsThisRun.push(coin.index);
@@ -681,9 +1031,13 @@ function handleCoinCollect(coin) {
 }
 
 function checkLevelProgress() {
-  if (screen !== 'playing' || pendingFailReason) return;
+  if (screen !== 'playing') return;
   const remaining = getRemainingVeggieCount();
+  // A last-moment smash still counts while the survivors are gloating
+  if (pendingFailReason === 'ink' && remaining === 0) pendingFailReason = null;
+  if (pendingFailReason) return;
   if (remaining === 0 && winDelayTimer === 0) {
+    if (!replay) runLog.winStep = physics.getStepCount();
     winDelayTimer = slowMoTimer > 0 ? 0.92 : 0.62;
     settleCountdown = 0;
   }
@@ -691,7 +1045,7 @@ function checkLevelProgress() {
 }
 
 function triggerWin() {
-  if (screen !== 'playing') return;
+  if (screen !== 'playing' || replay) return;
   screen = 'won';
   audio.stopScribble();
   const isBoss = !!currentLevel.isBoss || currentLevel.id % 10 === 0;
@@ -786,6 +1140,7 @@ function triggerWin() {
   const starEls = modalWin.querySelectorAll('.win-star');
   starEls.forEach((el) => el.classList.remove('earned'));
 
+  updateClipButton();
   modalWin.classList.remove('hidden');
   updateHud();
   refreshTitleMeta();
@@ -795,7 +1150,7 @@ function triggerWin() {
   const rollDuration = 680;
   let lastTickVal = 0;
   function rollStep(now) {
-    const t = Math.min(1, (now - rollStart) / rollDuration);
+    const t = Math.max(0, Math.min(1, (now - rollStart) / rollDuration));
     const eased = 1 - Math.pow(1 - t, 3);
     const currentVal = Math.round(grandTotal * eased);
     totalEl.textContent = String(currentVal);
@@ -826,9 +1181,22 @@ function triggerWin() {
     : '<span>PLAY AGAIN</span><span>🎉</span>';
 }
 
+/** Out of ink: the survivors get a moment to gloat before the result card. */
+function startGloating() {
+  pendingFailReason = 'ink';
+  failDelayTimer = 1.15;
+  for (const v of physics.entities.veggies) {
+    if (v.smashed || !v.body) continue;
+    v.gloating = true;
+    spawnSpeechBubble(v, pickLine(TAUNT_LINES));
+  }
+  showToast('Tap to retry', 1100);
+}
+
 function triggerFail(reason = 'ink') {
-  if (screen !== 'playing') return;
+  if (screen !== 'playing' || replay) return;
   screen = 'failed';
+  toastEl.classList.add('hidden');
   winStreak = 0;
   audio.stopScribble();
   audio.failTrombone();
@@ -838,7 +1206,14 @@ function triggerFail(reason = 'ink') {
   const msg = document.getElementById('fail-message');
 
   toolDock?.classList.add('hidden');
-  if (reason === 'escaped') {
+  const remaining = getRemainingVeggieCount();
+  const total = physics.entities.veggies.length;
+  const lastHp = physics.entities.veggies.find((v) => !v.smashed)?.hp;
+  if (reason === 'ink' && remaining === 1 && (total > 1 || lastHp < physics.entities.veggies[0].maxHp)) {
+    ribbon.textContent = 'SO CLOSE!';
+    emoji.textContent = '🤏';
+    msg.textContent = lastHp === 1 ? 'One more hit and it was yours!' : 'Just 1 veggie left. One more try?';
+  } else if (reason === 'escaped') {
     ribbon.textContent = 'TARGET ESCAPED';
     emoji.textContent = '⚠';
     msg.textContent = 'Keep the target inside or crush it before it falls!';
@@ -860,6 +1235,7 @@ function triggerFail(reason = 'ink') {
 function stampDecal(x, y, color, rimColor = null, seedColor = null, isScorch = false) {
   // Check both static platforms and angled ramps for crisp surface-aligned decals
   for (const p of physics.entities.platforms) {
+    if (p.broken) continue;
     const angle = p.angle || 0;
     const dx = x - p.x;
     const dy = y - p.y;
@@ -878,9 +1254,69 @@ function stampDecal(x, y, color, rimColor = null, seedColor = null, isScorch = f
         rimColor: rimColor || color,
         seedColor,
         isScorch,
+        platform: p,
+        drips: isScorch ? [] : Array.from({ length: 1 + Math.floor(Math.random() * 3) }, () => ({
+          x: (Math.random() - 0.5) * 24,
+          w: 2.6 + Math.random() * 2.4,
+          len: 0,
+          max: Math.min(p.h + 7, 14 + Math.random() * 18),
+          speed: 10 + Math.random() * 14,
+          delay: Math.random() * 0.35,
+        })),
       });
       if (decals.length > 28) decals.shift();
       return;
+    }
+  }
+}
+
+/** Juice runs down the platform's front edge, then falls off in drops. */
+function updateDrips(dt) {
+  for (const d of decals) {
+    for (const drip of d.drips) {
+      if (drip.delay > 0) {
+        drip.delay -= dt;
+        continue;
+      }
+      if (drip.len >= drip.max) continue;
+      drip.len = Math.min(drip.max, drip.len + drip.speed * dt);
+      const p = d.platform;
+      if (drip.len >= drip.max && drip.max > p.h && !p.broken) {
+        const cos = Math.cos(d.angle);
+        const sin = Math.sin(d.angle);
+        drips.push({
+          x: d.x + drip.x * cos,
+          y: d.y + drip.x * sin + drip.len,
+          vy: 0,
+          r: drip.w,
+          color: d.color,
+        });
+      }
+    }
+  }
+  for (const d of drips) {
+    d.vy += 700 * dt;
+    d.y += d.vy * dt;
+  }
+  drips = drips.filter((d) => d.y < STAGE_H + 20);
+}
+
+/** Drawn over the platform, straight down whatever its tilt. */
+function drawDecalDrips() {
+  for (const d of decals) {
+    if (d.platform.broken) continue;
+    const cos = Math.cos(d.angle);
+    const sin = Math.sin(d.angle);
+    ctx.fillStyle = d.color;
+    for (const drip of d.drips) {
+      if (drip.len < 1 || Math.abs(drip.x) > d.rx) continue;
+      const x = d.x + drip.x * cos;
+      const y = d.y + drip.x * sin + getPlatformDip(d.platform);
+      drawRoundedRect(x - drip.w / 2, y - 2, drip.w, drip.len + 2, drip.w / 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(x, y + drip.len, drip.w * 0.75, 0, Math.PI * 2);
+      ctx.fill();
     }
   }
 }
@@ -901,32 +1337,39 @@ function spawnVeggieChunks(x, y, type, normal = { x: 0, y: -1 }) {
   const pushChunk = (kind, i, total, extra = {}) => {
     const angle = (Math.PI * 2 * i) / total + (Math.random() - 0.5) * 0.65;
     const speed = (extra.minSpd ?? 120) + Math.random() * (extra.varSpd ?? 150);
+    const size = (extra.size ?? 12) + Math.random() * 4;
     veggieChunks.push({
       kind,
-      x: x + Math.cos(angle) * 6,
-      y: y + Math.sin(angle) * 6,
-      vx: Math.cos(angle) * speed + (normal.x || 0) * 65,
-      vy: Math.sin(angle) * speed - (extra.lift ?? 155) + (normal.y || 0) * 45,
-      rot: Math.random() * Math.PI * 2,
-      vrot: (Math.random() - 0.5) * 14,
-      size: (extra.size ?? 12) + Math.random() * 4,
-      life: (extra.life ?? 0.95) + Math.random() * 0.3,
-      maxLife: 1.25,
+      size,
+      piece: physics.spawnDebris({
+        x: x + Math.cos(angle) * 6,
+        y: y + Math.sin(angle) * 6,
+        vx: Math.cos(angle) * speed + (normal.x || 0) * 65,
+        vy: Math.sin(angle) * speed - (extra.lift ?? 155) + (normal.y || 0) * 45,
+        w: size * 1.5,
+        h: size * 1.1,
+        round: kind === 'chili_slice' || kind === 'onion_ring',
+        rot: Math.random() * Math.PI * 2,
+        vrot: (Math.random() - 0.5) * 14,
+        life: 3.6 + Math.random() * 1.6,
+      }),
     });
   };
 
-  if (type === 'tomato') {
+  if (type === 'peel') {
+    for (let i = 0; i < 3; i++) pushChunk('onion_ring', i, 3, { size: 13, minSpd: 80, varSpd: 90 });
+  } else if (type === 'pumpkin') {
+    for (let i = 0; i < 9; i++) pushChunk('pumpkin_wedge', i, 9, { size: 17, minSpd: 150, varSpd: 170 });
+    pushChunk('crown', 0, 1, { size: 15, lift: 300, minSpd: 30, varSpd: 40 });
+  } else if (type === 'tomato') {
     for (let i = 0; i < 4; i++) pushChunk('tomato_wedge', i, 4, { size: 13 });
     pushChunk('stem', 0, 1, { size: 11, lift: 210, minSpd: 75, varSpd: 90 });
-    pushChunk('glasses', 0, 1, { size: 10, lift: 235, minSpd: 90, varSpd: 110, life: 1.05 });
   } else if (type === 'onion') {
     for (let i = 0; i < 4; i++) pushChunk('onion_ring', i, 4, { size: 12 });
     pushChunk('stem', 0, 1, { size: 10, lift: 205, minSpd: 70, varSpd: 90 });
-    pushChunk('glasses', 0, 1, { size: 10, lift: 230, minSpd: 90, varSpd: 105, life: 1.05 });
   } else if (type === 'chili') {
     for (let i = 0; i < 4; i++) pushChunk('chili_slice', i, 4, { size: 10 });
     pushChunk('stem', 0, 1, { size: 10, lift: 215, minSpd: 85, varSpd: 100 });
-    pushChunk('glasses', 0, 1, { size: 10, lift: 235, minSpd: 95, varSpd: 110, life: 1.05 });
   } else if (type === 'bomb') {
     for (let i = 0; i < 6; i++) pushChunk('bomb_shard', i, 6, { size: 11, minSpd: 170, varSpd: 210, lift: 185 });
   } else if (type === 'egg') {
@@ -935,26 +1378,47 @@ function spawnVeggieChunks(x, y, type, normal = { x: 0, y: -1 }) {
 }
 
 function drawVeggieChunk(vc) {
+  const { body, life } = vc.piece;
   ctx.save();
-  ctx.globalAlpha = Math.max(0, Math.min(1, vc.life / (vc.maxLife * 0.45)));
-  ctx.translate(vc.x, vc.y);
-  ctx.rotate(vc.rot);
+  ctx.globalAlpha = Math.max(0, Math.min(1, life / 0.7));
+  ctx.translate(body.position.x, body.position.y);
+  ctx.rotate(body.angle);
   ctx.lineWidth = 2.2;
   ctx.strokeStyle = OUTLINE;
 
   const s = vc.size;
-  if (vc.kind === 'tomato_wedge') {
+  if (vc.kind === 'glass_shard') {
+    ctx.fillStyle = 'rgba(190, 236, 250, 0.8)';
+    ctx.strokeStyle = '#3B7C97';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(-s * 0.6, s * 0.4);
+    ctx.lineTo(-s * 0.1, -s * 0.55);
+    ctx.lineTo(s * 0.65, s * 0.25);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  } else if (vc.kind === 'crown') {
+    ctx.fillStyle = '#FFD84A';
+    ctx.beginPath();
+    ctx.moveTo(-s, s * 0.5);
+    for (const [px, py] of [[-1.15, -0.6], [-0.5, -0.1], [0, -0.85], [0.5, -0.1], [1.15, -0.6], [1, 0.5]]) ctx.lineTo(px * s, py * s);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  } else if (vc.kind === 'tomato_wedge' || vc.kind === 'pumpkin_wedge') {
+    const isPumpkin = vc.kind === 'pumpkin_wedge';
     ctx.beginPath();
     ctx.arc(0, 0, s, 0, Math.PI);
     ctx.closePath();
-    ctx.fillStyle = '#E63232';
+    ctx.fillStyle = isPumpkin ? '#EC6F0C' : '#E63232';
     ctx.fill();
     ctx.stroke();
 
     ctx.beginPath();
     ctx.arc(0, 0, s * 0.72, 0.12, Math.PI - 0.12);
     ctx.closePath();
-    ctx.fillStyle = '#FF6B6B';
+    ctx.fillStyle = isPumpkin ? '#FFC46B' : '#FF6B6B';
     ctx.fill();
 
     ctx.fillStyle = '#FFF0B3';
@@ -1007,16 +1471,6 @@ function drawVeggieChunk(vc) {
     ctx.lineTo(-s * 0.72, s * 0.2);
     ctx.closePath();
     ctx.fill();
-    ctx.stroke();
-  } else if (vc.kind === 'glasses') {
-    ctx.strokeStyle = '#1E2430';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.arc(-5.5, 0, 4.2, 0, Math.PI * 2);
-    ctx.moveTo(-1.3, 0);
-    ctx.lineTo(1.3, 0);
-    ctx.moveTo(9.7, 0);
-    ctx.arc(5.5, 0, 4.2, 0, Math.PI * 2);
     ctx.stroke();
   } else if (vc.kind === 'bomb_shard') {
     ctx.fillStyle = '#323640';
@@ -1110,9 +1564,23 @@ function spawnExplosionBurst(x, y) {
 }
 
 function spawnPopup(x, y, text, color, scale = 1) {
+  x = Math.max(58, Math.min(STAGE_W - 58, x));
+  y = Math.max(110, Math.min(STAGE_H - 60, y));
+  // Several hits in one instant: stack the words instead of printing them on
+  // top of each other. A newer CHAIN or COMBO replaces the older one.
+  for (let i = 0; i < 5; i++) {
+    const clash = popups.find((p) => p.life > 0.3 && Math.abs(p.x - x) < 210 && Math.abs(p.y - y) < 26);
+    if (!clash) break;
+    if (clash.text.split(' ')[0] === text.split(' ')[0]) {
+      popups.splice(popups.indexOf(clash), 1);
+      y = clash.y;
+    } else {
+      y = Math.max(110, clash.y - 30);
+    }
+  }
   popups.push({
-    x: Math.max(58, Math.min(STAGE_W - 58, x)),
-    y: Math.max(110, Math.min(STAGE_H - 60, y)),
+    x,
+    y,
     text,
     color,
     scale,
@@ -1167,7 +1635,16 @@ function notifyBlocked(pt, reason = 'object') {
 }
 
 canvas.addEventListener('pointerdown', (evt) => {
-  if (screen !== 'playing' || pendingFailReason) return;
+  if (screen !== 'playing') return;
+  if (replay) {
+    finishReplay();
+    return;
+  }
+  if (pendingFailReason) {
+    // No need to wait for the result card
+    if (failDelayTimer < 0.9) startLevel(currentLevel.id);
+    return;
+  }
   audio.ensureContext();
   if (inkRemaining < MIN_INK_TO_DRAW) {
     showToast('Out of ink! Grab +35% Ink.', 1100);
@@ -1275,6 +1752,7 @@ function finishStroke() {
     const cost = Math.max(0, inkBeforeStroke - inkRemaining);
     const created = physics.createStrokeBody(drawPoints, skinId, cost, activeMaterial);
     if (created) {
+      runLog.events.push({ step: physics.getStepCount(), points: drawPoints, material: activeMaterial, skinId });
       strokeCountThisRun += 1;
       if (created.shape === 'circle') {
         audio.circleSnap();
@@ -1601,15 +2079,25 @@ function drawBackground() {
   ctx.restore();
 }
 
+function getPlatformDip(p) {
+  return Math.max(-2, Math.min(5, p.dip || 0));
+}
+
 function drawPlatform(p) {
   ctx.save();
-  ctx.translate(p.x, p.y);
+  ctx.translate(p.x, p.y + getPlatformDip(p));
   ctx.rotate(p.angle || 0);
 
   // Drop shadow
   drawRoundedRect(-p.w / 2, -p.h / 2 + 5, p.w, p.h, 8);
   ctx.fillStyle = 'rgba(0, 0, 0, 0.36)';
   ctx.fill();
+
+  if (p.glass) {
+    drawGlassPane(ctx, p, globalTime);
+    ctx.restore();
+    return;
+  }
 
   // Body fill across 6 distinct warm glossy platform materials
   const mat = p.style || currentWorld.material || 'wood';
@@ -1702,6 +2190,7 @@ function drawPlatform(p) {
   ctx.lineWidth = 4;
   ctx.strokeStyle = OUTLINE;
   ctx.stroke();
+  if (p.oil) drawOilCoat(ctx, p, globalTime);
 
   ctx.restore();
 }
@@ -2071,6 +2560,14 @@ function draw3DArms(r, colorTop, colorBot, phase, scared, protectMode = false) {
   draw3DShoe(rx2, ry2, 4.3, 4.3, colorTop, colorBot, 0);
 }
 
+/** Flattens a character against the ground after a landing, keeping its feet planted. */
+function applyLandingSquash(c, r) {
+  const squash = Math.max(-0.16, Math.min(0.3, c.squash || 0));
+  if (squash === 0) return;
+  ctx.translate(0, r * squash);
+  ctx.scale(1 + squash * 0.8, 1 - squash);
+}
+
 function drawVeggie(v) {
   if (v.smashed || !v.body) return;
   const b = v.body;
@@ -2084,12 +2581,15 @@ function drawVeggie(v) {
   ctx.translate(b.position.x, b.position.y);
   // Alive nervous shiver + panic hop when player draws right above them!
   const shiverAmt = panicLevel > 0.55 ? 2.1 : panicLevel > 0.25 ? 0.9 : 0.42;
-  const hopOffset = v.panicHop > 0 ? Math.abs(Math.sin(globalTime * 22 + v.blinkOffset)) * 7.5 * v.panicHop : 0;
+  const hopOffset = v.gloating
+    ? Math.abs(Math.sin(globalTime * 11 + v.blinkOffset)) * 9
+    : v.panicHop > 0 ? Math.abs(Math.sin(globalTime * 22 + v.blinkOffset)) * 7.5 * v.panicHop : 0;
   ctx.translate(
     Math.sin(globalTime * (panicLevel > 0.4 ? 38 : 14) + v.blinkOffset) * shiverAmt,
     -hopOffset
   );
-  ctx.rotate(b.angle);
+  applyLandingSquash(v, r);
+  ctx.rotate(b.angle + (v.running || 0) * 0.16);
 
   // Alive breathing + nervous hop squash & stretch!
   const breath = Math.sin(globalTime * (panicLevel > 0.3 ? 9 : 4.2) + v.blinkOffset) * (panicLevel > 0.3 ? 0.048 : 0.032);
@@ -2109,7 +2609,10 @@ function drawVeggie(v) {
   draw3DFeet(r, limbPalette[0], limbPalette[1], v.blinkOffset, panicLevel);
   draw3DArms(r, limbPalette[0], limbPalette[1], v.blinkOffset, panicLevel, false);
 
-  drawVeggieBody(ctx, v.type, r);
+  drawVeggieBody(ctx, v.type, r, v.trait === 'peel' && v.hp < v.maxHp);
+  if (v.type === 'pumpkin') drawPumpkinCracks(r, v.maxHp - v.hp);
+  ctx.save();
+  if (v.type === 'pumpkin') ctx.scale(1.45, 1.45);
   drawFace(ctx, {
     type: v.type,
     scared: v.scared || 0,
@@ -2118,7 +2621,9 @@ function drawVeggie(v) {
     lookY: v.threatY,
     time: globalTime,
     watching: isDrawing,
+    happy: v.gloating,
   });
+  ctx.restore();
 
   // Bruise / graze highlight ring
   if ((v.bruise || 0) > 0.25) {
@@ -2135,6 +2640,38 @@ function drawVeggie(v) {
   }
 
   ctx.restore();
+  if (v.type === 'pumpkin') drawHitPips(b.position.x, b.position.y - r - 32, v.hp, v.maxHp);
+}
+
+function drawPumpkinCracks(r, damage) {
+  if (damage <= 0) return;
+  ctx.strokeStyle = '#6B2E05';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(-r * 0.75, -r * 0.45);
+  ctx.lineTo(-r * 0.55, -r * 0.2);
+  ctx.lineTo(-r * 0.72, r * 0.05);
+  ctx.lineTo(-r * 0.5, r * 0.35);
+  if (damage > 1) {
+    ctx.moveTo(r * 0.45, -r * 0.7);
+    ctx.lineTo(r * 0.62, -r * 0.35);
+    ctx.lineTo(r * 0.5, -r * 0.1);
+    ctx.lineTo(r * 0.78, r * 0.2);
+    ctx.lineTo(r * 0.55, r * 0.6);
+  }
+  ctx.stroke();
+}
+
+function drawHitPips(x, y, hp, maxHp) {
+  ctx.lineWidth = 2.6;
+  ctx.strokeStyle = OUTLINE;
+  for (let i = 0; i < maxHp; i++) {
+    ctx.fillStyle = i < hp ? '#FF4D5E' : '#E6DDD0';
+    ctx.beginPath();
+    ctx.arc(x + (i - (maxHp - 1) / 2) * 17, y, 6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  }
 }
 
 function drawEgg(e) {
@@ -2147,7 +2684,10 @@ function drawEgg(e) {
 
   ctx.save();
   ctx.translate(b.position.x, b.position.y);
-  ctx.rotate(b.angle);
+  const happy = e.dancing || globalTime < (e.happyUntil || 0);
+  if (e.dancing) ctx.translate(0, -Math.abs(Math.sin(globalTime * 9)) * 13);
+  applyLandingSquash(e, e.radius);
+  ctx.rotate(e.dancing ? Math.sin(globalTime * 9) * 0.3 : b.angle);
 
   // Subtle nervous breathing
   const breath = Math.sin(globalTime * 4.4 + e.blinkOffset) * 0.028;
@@ -2155,7 +2695,7 @@ function drawEgg(e) {
 
   // Cute shy little 3D feet & arms for the Golden Egg
   draw3DFeet(e.radius * 0.95, '#FFB84D', '#B46500', e.blinkOffset, panicLevel);
-  draw3DArms(e.radius * 0.92, '#FFE082', '#C48400', e.blinkOffset, panicLevel, true);
+  draw3DArms(e.radius * 0.92, '#FFE082', '#C48400', e.blinkOffset, e.dancing ? 1 : panicLevel, true);
 
   // Soft golden aura halo
   const ag = ctx.createRadialGradient(0, 0, e.radius * 0.6, 0, 0, e.radius + 9);
@@ -2200,6 +2740,7 @@ function drawEgg(e) {
 
   drawFace(ctx, {
     type: 'egg',
+    happy,
     scared: e.scared || 0,
     blinkOffset: e.blinkOffset,
     lookX: e.threatX,
@@ -2527,6 +3068,7 @@ function drawCircleStroke(s) {
   ctx.ellipse(-r * 0.34, -r * 0.38, r * 0.24, r * 0.14, -0.65, 0, Math.PI * 2);
   ctx.fillStyle = 'rgba(255, 255, 255, 0.48)';
   ctx.fill();
+  drawStrokeStains(s);
 
   ctx.restore();
 }
@@ -2935,8 +3477,9 @@ function render() {
 
   // Layered juice & scorch decals aligned onto platforms & angled ramps
   for (const d of decals) {
+    if (d.platform.broken) continue;
     ctx.save();
-    ctx.translate(d.x, d.y);
+    ctx.translate(d.x, d.y + getPlatformDip(d.platform));
     ctx.rotate(d.angle || 0);
     ctx.globalAlpha = d.isScorch ? 0.58 : 0.78;
     // Outer dark rim
@@ -2961,7 +3504,12 @@ function render() {
   }
 
   for (const z of physics.entities.noDrawZones) drawNoDrawZone(z);
-  for (const p of physics.entities.platforms) drawPlatform(p);
+  for (const f of physics.entities.fans) drawFan(ctx, f, globalTime);
+  for (const p of physics.entities.platforms) {
+    if (!p.broken) drawPlatform(p);
+  }
+  drawDecalDrips();
+  for (const b of physics.entities.blades) drawBlades(ctx, b);
   for (const mp of physics.entities.movingPlatforms) drawMovingPlatform(mp);
   for (const j of physics.entities.jellies) drawJelly(j);
   for (const s of physics.entities.seesaws) drawSeesaw(s);
@@ -2991,7 +3539,7 @@ function render() {
     const a = Math.max(0, sp.life / sp.maxLife);
     ctx.save();
     ctx.globalAlpha = a * 0.65;
-    ctx.fillStyle = '#FFFFFF';
+    ctx.fillStyle = sp.color || '#FFFFFF';
     ctx.beginPath();
     ctx.arc(sp.x, sp.y, sp.r * (1.2 - a * 0.35), 0, Math.PI * 2);
     ctx.fill();
@@ -3003,13 +3551,15 @@ function render() {
   for (const e of physics.entities.eggs) drawEgg(e);
   for (const b of physics.entities.bombs) drawBomb(b);
   for (const v of physics.entities.veggies) drawVeggie(v);
+  for (const s of splats) drawSplat(s);
+  for (const w of physics.entities.weights) drawWeight(ctx, w);
 
   // Tumbling shattered crate planks
   for (const cp of cratePieces) {
     ctx.save();
-    ctx.globalAlpha = Math.max(0, cp.life / cp.maxLife);
-    ctx.translate(cp.x, cp.y);
-    ctx.rotate(cp.rot);
+    ctx.globalAlpha = Math.max(0, Math.min(1, cp.piece.life / 0.7));
+    ctx.translate(cp.piece.body.position.x, cp.piece.body.position.y);
+    ctx.rotate(cp.piece.body.angle);
     ctx.fillStyle = '#C98A46';
     ctx.strokeStyle = OUTLINE;
     ctx.lineWidth = 2.4;
@@ -3019,7 +3569,7 @@ function render() {
     ctx.restore();
   }
 
-  // Tumbling juicy veggie slices, rings, stems, glasses, shell & bomb shards
+  // Tumbling juicy veggie slices, rings, stems, shell & bomb shards
   for (const vc of veggieChunks) {
     drawVeggieChunk(vc);
   }
@@ -3040,6 +3590,8 @@ function render() {
         ctx.shadowBlur = 18 * s.bounceFlash;
       }
       renderStyledStroke(ctx, s.localPoints, width, skin, globalTime, false);
+      ctx.shadowBlur = 0;
+      drawStrokeStains(s);
       ctx.restore();
     }
   }
@@ -3144,6 +3696,15 @@ function render() {
     ctx.restore();
   }
 
+  for (const d of drips) {
+    ctx.fillStyle = d.color;
+    ctx.beginPath();
+    ctx.moveTo(d.x, d.y - d.r * 2.2);
+    ctx.quadraticCurveTo(d.x + d.r * 1.3, d.y, d.x, d.y + d.r);
+    ctx.quadraticCurveTo(d.x - d.r * 1.3, d.y, d.x, d.y - d.r * 2.2);
+    ctx.fill();
+  }
+
   drawAffordances();
   drawHintGuide();
   drawSpeechBubbles();
@@ -3159,18 +3720,23 @@ function render() {
   }
 
   ctx.restore();
+  if (replay) drawReplayOverlay();
 }
 
 // ==================== MAIN GAME LOOP ====================
 let lastFrameTime = performance.now();
 
 function tick(now) {
-  const rawDt = Math.min(0.05, (now - lastFrameTime) / 1000);
+  const rawDt = Math.max(0, Math.min(0.05, (now - lastFrameTime) / 1000));
   lastFrameTime = now;
   globalTime += rawDt;
 
+  // Effects follow the game clock, so juice slows down with the kill cam too
+  let fxDt = rawDt;
+
   if (hitstopTimer > 0) {
     hitstopTimer = Math.max(0, hitstopTimer - rawDt);
+    fxDt = 0;
   } else if (screen === 'playing') {
     // Slow-Mo Final Hit ("Dramatic Kill Cam")
     let timeScale = 1;
@@ -3184,8 +3750,10 @@ function tick(now) {
       camZoom += (1 - camZoom) * Math.min(1, rawDt * 8);
     }
 
-    const simDt = rawDt * timeScale;
+    const simDt = rawDt * (replay ? getReplaySpeed() : timeScale);
+    fxDt = simDt;
     physics.step(simDt);
+    if (replay && physics.getStepCount() > runLog.winStep + REPLAY_TAIL_STEPS) finishReplay();
     attemptTimer += rawDt;
     timerDisplayTick += rawDt;
     if (timerDisplayTick >= 0.1 && hudTimerText) {
@@ -3236,25 +3804,32 @@ function tick(now) {
       if (settleCountdown <= 0 || settledEarly) {
         settleCountdown = 0;
         stillTimer = 0;
-        if (getRemainingVeggieCount() > 0) {
-          triggerFail('ink');
-        }
+        if (getRemainingVeggieCount() > 0) startGloating();
       }
       updateHud();
     }
   } else {
+    // Keep pieces tumbling behind the result card
+    if (screen !== 'title') physics.step(rawDt);
     camZoom += (1 - camZoom) * Math.min(1, rawDt * 8);
   }
 
   shakeMag *= Math.pow(0.02, rawDt);
 
+  // Runs through hit-stop: the freeze is what makes the squash readable
+  for (const s of splats) {
+    s.age += rawDt;
+    if (s.age >= SPLAT_SQUASH_TIME) burstSplat(s);
+  }
+  splats = splats.filter((s) => s.age < SPLAT_SQUASH_TIME);
+
   // Update particles
   for (let i = particles.length - 1; i >= 0; i--) {
     const p = particles[i];
-    p.vy += p.gravity * rawDt;
-    p.x += p.vx * rawDt;
-    p.y += p.vy * rawDt;
-    p.life -= rawDt;
+    p.vy += p.gravity * fxDt;
+    p.x += p.vx * fxDt;
+    p.y += p.vy * fxDt;
+    p.life -= fxDt;
     if (p.life <= 0) particles.splice(i, 1);
   }
   for (let i = popups.length - 1; i >= 0; i--) {
@@ -3280,36 +3855,21 @@ function tick(now) {
     if (c.life <= 0) confetti.splice(i, 1);
   }
   for (let i = shockwaves.length - 1; i >= 0; i--) {
-    shockwaves[i].life -= rawDt;
+    shockwaves[i].life -= fxDt;
     if (shockwaves[i].life <= 0) shockwaves.splice(i, 1);
   }
-  for (let i = cratePieces.length - 1; i >= 0; i--) {
-    const cp = cratePieces[i];
-    cp.vy += 580 * rawDt;
-    cp.x += cp.vx * rawDt;
-    cp.y += cp.vy * rawDt;
-    cp.rot += cp.vrot * rawDt;
-    cp.life -= rawDt;
-    if (cp.life <= 0) cratePieces.splice(i, 1);
-  }
-  for (let i = veggieChunks.length - 1; i >= 0; i--) {
-    const vc = veggieChunks[i];
-    vc.vy += 560 * rawDt;
-    vc.x += vc.vx * rawDt;
-    vc.y += vc.vy * rawDt;
-    vc.rot += vc.vrot * rawDt;
-    vc.life -= rawDt;
-    if (vc.life <= 0) veggieChunks.splice(i, 1);
-  }
+  cratePieces = cratePieces.filter((cp) => cp.piece.life > 0);
+  veggieChunks = veggieChunks.filter((vc) => vc.piece.life > 0);
+  updateDrips(fxDt);
   for (let i = soupArcs.length - 1; i >= 0; i--) {
-    soupArcs[i].life -= rawDt;
+    soupArcs[i].life -= fxDt;
     if (soupArcs[i].life <= 0) soupArcs.splice(i, 1);
   }
   for (let i = steamPuffs.length - 1; i >= 0; i--) {
     const sp = steamPuffs[i];
-    sp.x += sp.vx * rawDt;
-    sp.y += sp.vy * rawDt;
-    sp.life -= rawDt;
+    sp.x += sp.vx * fxDt;
+    sp.y += sp.vy * fxDt;
+    sp.life -= fxDt;
     if (sp.life <= 0) steamPuffs.splice(i, 1);
   }
   for (let i = blockedPulses.length - 1; i >= 0; i--) {
@@ -3518,18 +4078,7 @@ document.getElementById('btn-restart').addEventListener('click', () => {
   audio.uiClick();
   startLevel(currentLevel.id);
 });
-btnUndo.addEventListener('click', () => {
-  if (screen !== 'playing') return;
-  const refunded = physics.undoLastStroke();
-  if (refunded > 0) {
-    audio.tabSwitch();
-    inkRemaining = Math.min(inkMax, inkRemaining + refunded);
-    if (inkRemaining / inkMax >= 0.25) inkLowWarned = false;
-    strokeCountThisRun = Math.max(0, strokeCountThisRun - 1);
-    settleCountdown = 0;
-    updateHud();
-  }
-});
+btnUndo.addEventListener('click', undoStroke);
 
 document.getElementById('btn-jump-current')?.addEventListener('click', () => {
   audio.tabTick();
@@ -3544,15 +4093,8 @@ window.addEventListener('keydown', (evt) => {
   if (key === 'r' && (screen === 'playing' || screen === 'failed')) {
     audio.uiClick();
     startLevel(currentLevel.id);
-  } else if (key === 'z' && screen === 'playing') {
-    const refunded = physics.undoLastStroke();
-    if (refunded > 0) {
-      audio.tabTick();
-      inkRemaining = Math.min(inkMax, inkRemaining + refunded);
-      strokeCountThisRun = Math.max(0, strokeCountThisRun - 1);
-      settleCountdown = 0;
-      updateHud();
-    }
+  } else if (key === 'z') {
+    undoStroke();
   } else if (key === 'h' && screen === 'playing') {
     document.getElementById('btn-hint')?.click();
   } else if (key === ' ' || key === 'enter') {
@@ -3618,6 +4160,24 @@ document.getElementById('btn-win-replay').addEventListener('click', () => {
   startLevel(currentLevel.id);
 });
 
+document.getElementById('btn-win-clip').addEventListener('click', async () => {
+  if (!clip) {
+    startReplay();
+    return;
+  }
+  audio.uiClick();
+  try {
+    await shareClip(clip, currentLevel.id);
+  } catch (err) {
+    // Closing the share sheet also lands here
+    if (err?.name !== 'AbortError' && !/cancel/i.test(err?.message || '')) showToast('Could not share the clip');
+  }
+});
+
+modalFail.addEventListener('click', (evt) => {
+  if (evt.target === modalFail) startLevel(currentLevel.id);
+});
+
 document.getElementById('btn-win-levels').addEventListener('click', () => {
   modalWin.classList.add('hidden');
   openLevelsModal(currentLevel.world);
@@ -3655,9 +4215,32 @@ document.querySelectorAll('.world-tab').forEach((tab) => {
 document.querySelectorAll('[data-close]').forEach((btn) => {
   btn.addEventListener('click', () => {
     audio.uiClick();
-    document.getElementById(btn.dataset.close)?.classList.add('hidden');
+    closePanel(document.getElementById(btn.dataset.close));
   });
 });
+
+/** Closes a panel; the map opened from a result card returns to that card. */
+function closePanel(panel) {
+  panel?.classList.add('hidden');
+  if (screen === 'won') modalWin.classList.remove('hidden');
+  else if (screen === 'failed') modalFail.classList.remove('hidden');
+}
+
+/** Android Back: one step back inside the game; only the title screen leaves it. */
+function goBack() {
+  const panel = [...document.querySelectorAll('.modal-backdrop:not(.hidden)')].find((m) => m !== modalWin && m !== modalFail);
+  if (panel) {
+    audio.uiClick();
+    closePanel(panel);
+  } else if (replay) {
+    finishReplay({ keepClip: false }); // a clip cut short is not worth sharing
+  } else if (screen !== 'title') {
+    goHome();
+  } else {
+    App.minimizeApp();
+  }
+}
+if (Capacitor.isNativePlatform()) App.addListener('backButton', goBack);
 
 document.getElementById('btn-claim-daily').addEventListener('click', () => {
   const claimed = storage.claimDailyReward();

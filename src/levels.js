@@ -1,3 +1,7 @@
+import { buildLayout, getTemplateName, placeCoin } from './level-builder.js';
+import { GENERATED, LIVELY_LEVELS } from './generated-levels.js';
+import { ORDER, TUNING } from './difficulty.js';
+
 export const WORLDS = [
   {
     id: 0,
@@ -13813,6 +13817,29 @@ EXTENDED_WORLD_DEFS.forEach((def, idxOffset) => {
   }
 });
 
+/** Swap in the pre-verified layouts, then hand out personalities. */
+const HINT_MATERIALS = ['steel', 'anvil', 'bounce'];
+for (const [id, template, seed, material, lively, ...coords] of GENERATED) {
+  const old = LEVELS[id - 1];
+  const layout = buildLayout(template, seed, WORLDS[old.world].material || 'wood');
+  const hint = [];
+  for (let i = 0; i < coords.length; i += 2) hint.push({ x: coords[i], y: coords[i + 1] });
+  LEVELS[id - 1] = {
+    id,
+    world: old.world,
+    title: `${EXT_ADJECTIVES[(id * 7) % EXT_ADJECTIVES.length]} ${getTemplateName(template)}`,
+    inkBudget: 300,
+    star3: 160,
+    star2: 90,
+    ...layout,
+    coins: placeCoin(layout, hint),
+    hint,
+    hintMaterial: HINT_MATERIALS[material],
+    lively,
+  };
+}
+for (const [id, lively] of Object.entries(LIVELY_LEVELS)) LEVELS[id - 1].lively = lively;
+
 /**
  * Expands `lip: true` into small raised edges that keep round veggies from
  * rolling off: the low end of a ramp, or both ends of a moving tray.
@@ -13884,6 +13911,13 @@ for (const L of LEVELS) {
     }
   }
 }
+
+/** Measured difficulty curve: who sits where within a world, and how much ink they get. */
+const inOriginalOrder = [...LEVELS];
+for (const [slot, source] of Object.entries(ORDER)) {
+  LEVELS[slot - 1] = { ...inOriginalOrder[source - 1], id: Number(slot) };
+}
+TUNING.forEach(([inkBudget, star3, star2], i) => Object.assign(LEVELS[i], { inkBudget, star3, star2 }));
 
 export function getLevelById(id) {
   return LEVELS.find((l) => l.id === id) || LEVELS[0];

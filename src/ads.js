@@ -3,12 +3,12 @@ import { storage } from './storage.js';
 /**
  * Capacitor AdMob-ready monetization wrapper.
  * - Release builds (`npm run build` / !import.meta.env.DEV) use REAL production AdMob IDs.
- * - Debug / Dev builds (`npm run dev`) use Google's official TEST AdMob IDs.
+ * - Debug / Dev builds (`npm run dev`, `npm run android:debug`) use Google's official TEST AdMob IDs.
  * - Automatically detects native AdMob plugin inside Capacitor Android/iOS,
  *   and falls back gracefully to a fast test-mode mock on the web.
  */
 
-const IS_RELEASE = !import.meta.env.DEV && import.meta.env.VITE_TEST_ADS !== 'true';
+const IS_RELEASE = !import.meta.env.DEV && import.meta.env.MODE !== 'debug' && import.meta.env.VITE_TEST_ADS !== 'true';
 
 const TEST_AD_IDS = {
   androidAppId: 'ca-app-pub-3940256099942544~3347511713',

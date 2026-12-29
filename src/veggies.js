@@ -12,6 +12,7 @@ const LOOKS = {
   tomato: { outline: '#5C0E17', limbs: ['#FF7468', '#B31B22'], mood: 'cheerful', faceY: 3 },
   onion: { outline: '#3F1450', limbs: ['#DDA0EC', '#74308A'], mood: 'teary', faceY: 4 },
   chili: { outline: '#64140A', limbs: ['#FF8F4A', '#B8260F'], mood: 'fierce', faceY: -1 },
+  pumpkin: { outline: '#5E2A05', limbs: ['#FFB347', '#C25A08'], mood: 'fierce', faceY: 3 },
   egg: { outline: '#5E3B06', limbs: ['#FFE082', '#C48400'], mood: 'shy', faceY: 2 },
 };
 
@@ -21,8 +22,9 @@ export function getVeggieLook(type) {
 
 const spriteCache = new Map();
 
-export function drawVeggieBody(ctx, type, r) {
-  let sprite = spriteCache.get(type);
+export function drawVeggieBody(ctx, type, r, peeled = false) {
+  const key = peeled ? `${type}-peeled` : type;
+  let sprite = spriteCache.get(key);
   if (!sprite) {
     sprite = document.createElement('canvas');
     sprite.width = SPRITE_SIZE * SPRITE_SCALE;
@@ -32,8 +34,9 @@ export function drawVeggieBody(ctx, type, r) {
     c.translate(SPRITE_SIZE / 2, SPRITE_SIZE / 2);
     c.lineJoin = 'round';
     c.lineCap = 'round';
+    if (peeled) c.filter = 'saturate(0.5) brightness(1.35)';
     (PAINTERS[type] || PAINTERS.tomato)(c, r, getVeggieLook(type).outline);
-    spriteCache.set(type, sprite);
+    spriteCache.set(key, sprite);
   }
   ctx.drawImage(sprite, -SPRITE_SIZE / 2, -SPRITE_SIZE / 2, SPRITE_SIZE, SPRITE_SIZE);
 }
@@ -69,6 +72,42 @@ function paintGloss(c, x, y, rx, ry, tilt) {
 }
 
 const PAINTERS = {
+  pumpkin(c, r, outline) {
+    const body = new Path2D();
+    body.ellipse(0, r * 0.06, r * 1.04, r * 0.94, 0, 0, Math.PI * 2);
+    const fill = radial(c, -r * 0.35, -r * 0.4, r * 0.1, 0, r * 0.1, r * 1.2, [
+      [0, '#FFC46B'],
+      [0.4, '#FF9726'],
+      [0.8, '#EC6F0C'],
+      [1, '#B84C05'],
+    ]);
+    paintBody(c, body, fill, outline, () => {
+      c.strokeStyle = 'rgba(140, 52, 0, 0.4)';
+      c.lineWidth = 3;
+      for (const rx of [0.26, 0.62, 0.9]) {
+        c.beginPath();
+        c.ellipse(0, r * 0.06, r * rx, r * 0.96, 0, 0, Math.PI * 2);
+        c.stroke();
+      }
+      paintGloss(c, -r * 0.58, -r * 0.42, r * 0.2, r * 0.12, -0.7);
+    });
+
+    const base = -r * 0.8;
+    const crown = new Path2D();
+    crown.moveTo(-16, base + 4);
+    for (const [x, y] of [[-19, -11], [-9, -4], [0, -15], [9, -4], [19, -11], [16, 4]]) crown.lineTo(x, base + y);
+    crown.closePath();
+    c.fillStyle = '#FFD84A';
+    c.fill(crown);
+    c.strokeStyle = outline;
+    c.lineWidth = 2.6;
+    c.stroke(crown);
+    c.fillStyle = '#E8364B';
+    c.beginPath();
+    c.arc(0, base - 1, 2.6, 0, Math.PI * 2);
+    c.fill();
+  },
+
   tomato(c, r, outline) {
     const body = new Path2D();
     body.moveTo(0, -r * 0.8);
@@ -226,10 +265,10 @@ function paintStalk(c, x0, y0, mx, my, x1, y1, width) {
  * Expressive face. Calm characters show their own mood; everyone panics as
  * danger gets close.
  */
-export function drawFace(ctx, { type, scared = 0, blinkOffset = 0, lookX = 0, lookY = 0, time = 0, watching = false }) {
+export function drawFace(ctx, { type, scared = 0, blinkOffset = 0, lookX = 0, lookY = 0, time = 0, watching = false, happy = false }) {
   const { outline, mood, faceY } = getVeggieLook(type);
-  const panic = scared > 0.45;
-  const uneasy = !panic && (watching || scared > 0.2);
+  const panic = !happy && scared > 0.45;
+  const uneasy = !happy && !panic && (watching || scared > 0.2);
   const y = faceY;
   const eyeX = 7.9;
   const eyeY = y - 3;
@@ -247,7 +286,15 @@ export function drawFace(ctx, { type, scared = 0, blinkOffset = 0, lookX = 0, lo
   }
 
   const blinking = !panic && Math.sin(time * 1.7 + blinkOffset) > 0.965;
-  if (blinking) {
+  if (happy) {
+    ctx.strokeStyle = outline;
+    ctx.lineWidth = 2.8;
+    for (const side of [-1, 1]) {
+      ctx.beginPath();
+      ctx.arc(side * eyeX, eyeY + 2, 5, Math.PI * 1.12, Math.PI * 1.88);
+      ctx.stroke();
+    }
+  } else if (blinking) {
     ctx.strokeStyle = outline;
     ctx.lineWidth = 2.4;
     for (const side of [-1, 1]) {
@@ -286,7 +333,7 @@ export function drawFace(ctx, { type, scared = 0, blinkOffset = 0, lookX = 0, lo
   }
 
   // Eyebrows
-  if (panic || uneasy || mood === 'fierce' || mood === 'teary') {
+  if (!happy && (panic || uneasy || mood === 'fierce' || mood === 'teary')) {
     const fierce = mood === 'fierce' && !panic;
     const inner = fierce ? 3.2 : -2.4;
     const lift = panic ? 13 : 11;
@@ -300,10 +347,10 @@ export function drawFace(ctx, { type, scared = 0, blinkOffset = 0, lookX = 0, lo
     }
   }
 
-  drawMouth(ctx, y + 8, { outline, mood, panic, uneasy, time, blinkOffset });
+  drawMouth(ctx, y + 8, { outline, mood: happy ? 'cheerful' : mood, panic, uneasy, time, blinkOffset });
 
   // Onions cry; everyone sweats in a panic
-  if (panic || (mood === 'teary' && !blinking)) {
+  if (panic || (mood === 'teary' && !blinking && !happy)) {
     const t = (time * (panic ? 2.2 : 0.7) + blinkOffset) % 1;
     const side = panic ? 1 : -1;
     const dx = side * (panic ? 17 : 12.5);

@@ -6,13 +6,21 @@
   "scripts": {
     "dev": "vite --host",
     "build": "vite build",
+    "android:debug": "vite build --mode debug && cap sync android && cd android && .\\gradlew assembleDebug",
     "preview": "vite preview --host",
-    "check:levels": "node scripts/check-levels.mjs"
+    "check:levels": "node scripts/check-levels.mjs",
+    "check:replay": "node scripts/check-replay.mjs",
+    "check:difficulty": "node scripts/tune-difficulty.mjs --report",
+    "generate:levels": "node scripts/generate-levels.mjs",
+    "tune:levels": "node scripts/tune-difficulty.mjs"
   },
   "dependencies": {
     "@capacitor-community/admob": "^9.1.1",
     "@capacitor/android": "^9.2.0",
+    "@capacitor/app": "^9.0.3",
     "@capacitor/core": "^9.2.0",
+    "@capacitor/filesystem": "^9.0.0",
+    "@capacitor/share": "^9.0.3",
     "matter-js": "^0.20.0"
   },
   "devDependencies": {
